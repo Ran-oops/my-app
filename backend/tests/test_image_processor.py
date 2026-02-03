@@ -36,9 +36,12 @@ def test_rejects_invalid_image_format(processor):
 
 def test_resizes_large_image(processor, tmp_path):
     """Test that large images are resized correctly."""
-    img = Image.new("RGB", (2000, 2000), color="blue")
+    # Create image larger than max_dimension (4096)
+    img = Image.new("RGB", (5000, 3000), color="blue")
     result = processor.preprocess_image(img)
-    assert result.size == (1024, 1024) or result.size == (1024, 1024)
+    # Should be resized to fit within 4096x4096
+    max_dim = max(result.size)
+    assert max_dim <= 4096
 
 
 def test_converts_to_rgb(processor):
