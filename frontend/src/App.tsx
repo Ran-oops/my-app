@@ -1,7 +1,9 @@
-import { Box, Container, Typography, Fade } from '@mui/material';
+import { Box, Container, Typography, Fade, CircularProgress } from '@mui/material';
 import { motion } from 'framer-motion';
 import { useInView } from 'react-intersection-observer';
-import { ImageStyleTransfer } from './components/ImageStyleTransfer';
+import { lazy, Suspense } from 'react';
+
+const ImageStyleTransfer = lazy(() => import('./components/ImageStyleTransfer'));
 
 const headerVariants = {
   hidden: { opacity: 0, y: -30 },
@@ -121,13 +123,18 @@ function App() {
             </Box>
           </Box>
           
-          {/* Main Content */}
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4, duration: 0.6 }}
           >
-            <ImageStyleTransfer />
+            <Suspense fallback={
+              <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
+                <CircularProgress size={60} sx={{ color: 'white' }} />
+              </Box>
+            }>
+              <ImageStyleTransfer />
+            </Suspense>
           </motion.div>
         </Container>
       </Container>

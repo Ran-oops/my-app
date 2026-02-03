@@ -303,3 +303,5 @@ export const ImageStyleTransfer: React.FC = () => {
     </Card>
   );
 };
+
+export default ImageStyleTransfer;
