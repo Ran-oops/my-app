@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Body, Depends
+from fastapi import APIRouter, HTTPException, Depends
 from PIL import Image
 import time
 from pathlib import Path
@@ -11,8 +11,14 @@ from typing import Optional, List, Dict, Any
 router = APIRouter()
 
 
+def get_style_library(settings: Settings = Depends(get_settings)) -> StyleLibrary:
+    """Get style library instance."""
+    return StyleLibrary(settings)
+
+
 class StyleTransferRequest(BaseModel):
     """Style transfer request model."""
+
     image_id: str = Field(..., description="Path to source image")
     style_prompt: Optional[str] = Field(None, description="Style description text")
     style_id: Optional[str] = Field(None, description="Preset style name")
@@ -23,6 +29,7 @@ class StyleTransferRequest(BaseModel):
 
 class StyleTransferResponse(BaseModel):
     """Style transfer response model."""
+
     status: str
     message: str
     result_path: Optional[str] = None
@@ -34,7 +41,7 @@ class StyleTransferResponse(BaseModel):
 async def transfer_style(
     request: StyleTransferRequest,
     settings: Settings = Depends(get_settings),
-    library: StyleLibrary = Depends(lambda: StyleLibrary(settings)),
+    library: StyleLibrary = Depends(get_style_library),
 ) -> StyleTransferResponse:
     """Apply style transfer to an image."""
     start_time = time.time()
@@ -54,11 +61,15 @@ async def transfer_style(
     if request.style_id:
         style = library.get_style(request.style_id)
         if not style:
-            raise HTTPException(status_code=404, detail=f"Style '{request.style_id}' not found")
+            raise HTTPException(
+                status_code=404, detail=f"Style '{request.style_id}' not found"
+            )
         prompt = style["prompt"]
 
     if not prompt:
-        raise HTTPException(status_code=400, detail="Either style_prompt or style_id required")
+        raise HTTPException(
+            status_code=400, detail="Either style_prompt or style_id required"
+        )
 
     # Use NIM engine for style transfer
     engine = NIMStyleTransferEngine(settings)
@@ -94,6 +105,7 @@ async def transfer_style(
 
 class StyleListResponse(BaseModel):
     """Style list response model."""
+
     styles: List[Dict[str, Any]]
     count: int
 
@@ -104,14 +116,12 @@ async def list_styles(
 ) -> StyleListResponse:
     """List available preset styles."""
     styles = library.list_styles()
-    return StyleListResponse(
-        styles=styles,
-        count=len(styles)
-    )
+    return StyleListResponse(styles=styles, count=len(styles))
 
 
 class StyleCreateResponse(BaseModel):
     """Style creation response model."""
+
     message: str
     style: Dict[str, Any]
 
@@ -126,7 +136,4 @@ async def create_style(
 ) -> StyleCreateResponse:
     """Create a new style preset."""
     style = library.add_style(name, image_path, prompt, tags)
-    return StyleCreateResponse(
-        message="Style created",
-        style=style
-    )
+    return StyleCreateResponse(message="Style created", style=style)

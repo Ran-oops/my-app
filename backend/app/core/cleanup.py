@@ -41,12 +41,17 @@ def get_directory_stats(settings: Settings) -> dict[str, dict[str, int]]:
         "outputs": {"files": 0, "total_size_mb": 0},
     }
 
-    for dir_key, directory in [("uploads", settings.upload_dir), ("outputs", settings.output_dir)]:
+    for dir_key, directory in [
+        ("uploads", settings.upload_dir),
+        ("outputs", settings.output_dir),
+    ]:
         dir_path = Path(directory)
         if dir_path.exists():
             for file_path in dir_path.iterdir():
                 if file_path.is_file():
                     stats[dir_key]["files"] += 1
-                    stats[dir_key]["total_size_mb"] += file_path.stat().st_size / 1024 / 1024
+                    stats[dir_key]["total_size_mb"] += (
+                        file_path.stat().st_size / 1024 / 1024
+                    )
 
     return stats

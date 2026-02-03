@@ -20,7 +20,7 @@ async def upload_image(
     if not processor.validate_format(file_content, content_type):
         raise HTTPException(
             status_code=400,
-            detail=f"Invalid image format. Allowed: {', '.join(settings.allowed_extensions)}"
+            detail=f"Invalid image format. Allowed: {', '.join(settings.allowed_extensions)}",
         )
 
     # Validate file size
@@ -28,12 +28,14 @@ async def upload_image(
     if file_size > settings.max_upload_size:
         raise HTTPException(
             status_code=413,
-            detail=f"File too large. Maximum size: {settings.max_upload_size / 1024 / 1024}MB"
+            detail=f"File too large. Maximum size: {settings.max_upload_size / 1024 / 1024}MB",
         )
 
     # Save image
     try:
-        output_path = processor.save_uploaded_image(file_content, file.filename or "upload.jpg")
+        output_path = processor.save_uploaded_image(
+            file_content, file.filename or "upload.jpg"
+        )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to save image: {e}")
 

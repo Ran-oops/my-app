@@ -10,7 +10,7 @@ from app.models.style_library import StyleLibrary
 from app.core.cleanup import manual_cleanup, get_directory_stats
 from app.api.routes import upload, style_transfer
 from app.api.routes.outputs.outputs import router as outputs_router
-from typing import Optional, Dict, Any
+from typing import Dict
 
 # Singletons
 _processor: ImageProcessor | None = None
@@ -45,12 +45,14 @@ def get_library(settings: Settings = Depends(get_settings)) -> StyleLibrary:
 # Response models
 class HealthResponse(BaseModel):
     """Health check response."""
+
     status: str
     message: str | None = None
 
 
 class NIMHealthResponse(BaseModel):
     """NIM API health check response."""
+
     status: str
     message: str
     api_available: bool
@@ -58,12 +60,14 @@ class NIMHealthResponse(BaseModel):
 
 class StatsResponse(BaseModel):
     """Directory statistics response."""
+
     uploads: Dict[str, int]
     outputs: Dict[str, int]
 
 
 class CleanupResponse(BaseModel):
     """Cleanup response."""
+
     status: str
     deleted_files: int
 
@@ -96,7 +100,9 @@ async def root() -> HealthResponse:
 
 
 @app.get("/health/nim", response_model=NIMHealthResponse)
-async def check_nim_health(engine: NIMStyleTransferEngine = Depends(get_engine)) -> NIMHealthResponse:
+async def check_nim_health(
+    engine: NIMStyleTransferEngine = Depends(get_engine),
+) -> NIMHealthResponse:
     """Check NVIDIA NIM API health status."""
     health = engine.check_health()
     return NIMHealthResponse(**health)
@@ -116,7 +122,4 @@ async def get_stats(settings: Settings = Depends(get_settings)) -> StatsResponse
 async def run_cleanup(settings: Settings = Depends(get_settings)) -> CleanupResponse:
     """Manually trigger file cleanup."""
     result = manual_cleanup(settings)
-    return CleanupResponse(
-        status="completed",
-        deleted_files=result["deleted_files"]
-    )
+    return CleanupResponse(status="completed", deleted_files=result["deleted_files"])

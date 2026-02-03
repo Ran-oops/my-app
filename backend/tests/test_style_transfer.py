@@ -13,7 +13,7 @@ def settings():
 @pytest.fixture
 def mock_pipeline():
     """Mock Stable Diffusion pipeline."""
-    with patch('app.models.style_transfer.AutoPipelineForImage2Image') as mock:
+    with patch("app.models.style_transfer.AutoPipelineForImage2Image") as mock:
         pipeline = Mock()
         mock.return_value = pipeline
         yield pipeline
@@ -23,7 +23,7 @@ def test_engine_loads_model(mock_pipeline, settings):
     """Test that engine loads the model on initialization."""
     # Temporarily change settings to use CPU to avoid GPU requirement
     settings.device = "cpu"
-    with patch('torch.cuda.is_available', return_value=False):
+    with patch("torch.cuda.is_available", return_value=False):
         engine = StyleTransferEngine(settings)
         assert engine.model is not None
 
@@ -31,7 +31,7 @@ def test_engine_loads_model(mock_pipeline, settings):
 def test_apply_style_uses_pipeline(mock_pipeline, settings):
     """Test that style transfer calls the pipeline."""
     settings.device = "cpu"
-    with patch('torch.cuda.is_available', return_value=False):
+    with patch("torch.cuda.is_available", return_value=False):
         engine = StyleTransferEngine(settings)
 
         source_img = Image.new("RGB", (512, 512), color="red")
@@ -43,7 +43,7 @@ def test_apply_style_uses_pipeline(mock_pipeline, settings):
         mock_result.images = [source_img]
         mock_pipeline.return_value.__call__.return_value = mock_result
 
-        result = engine.apply_style(source_img, prompt, strength)
+        _ = engine.apply_style(source_img, prompt, strength)
 
         mock_pipeline.return_value.__call__.assert_called_once()
 
@@ -51,7 +51,7 @@ def test_apply_style_uses_pipeline(mock_pipeline, settings):
 def test_default_strength(mock_pipeline, settings):
     """Test default strength parameter."""
     settings.device = "cpu"
-    with patch('torch.cuda.is_available', return_value=False):
+    with patch("torch.cuda.is_available", return_value=False):
         engine = StyleTransferEngine(settings)
         source_img = Image.new("RGB", (512, 512), color="red")
 
@@ -67,7 +67,7 @@ def test_default_strength(mock_pipeline, settings):
 def test_strength_bounds(mock_pipeline, settings):
     """Test strength stays within [0, 1] bounds."""
     settings.device = "cpu"
-    with patch('torch.cuda.is_available', return_value=False):
+    with patch("torch.cuda.is_available", return_value=False):
         engine = StyleTransferEngine(settings)
         source_img = Image.new("RGB", (512, 512), color="red")
 

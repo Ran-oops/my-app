@@ -1,5 +1,4 @@
 import pytest
-from pathlib import Path
 from PIL import Image
 from app.models.style_library import StyleLibrary
 from app.core.config import get_settings

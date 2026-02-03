@@ -2,8 +2,7 @@
 
 import os
 import base64
-import time
-from typing import Optional
+from typing import Optional, Any
 import httpx
 from PIL import Image
 from io import BytesIO
@@ -17,7 +16,7 @@ class NIMStyleTransferEngine:
         self.settings = settings
         self.api_url = os.getenv(
             "NIM_API_URL",
-            "https://ai.api.nvidia.com/v1/genai/stabilityai/stable-diffusion-3-medium"
+            "https://ai.api.nvidia.com/v1/genai/stabilityai/stable-diffusion-3-medium",
         )
         self.api_key = os.getenv("NIM_API_KEY", "")
         self.timeout = settings.timeout
@@ -110,7 +109,7 @@ class NIMStyleTransferEngine:
             strength=strength,
         )
 
-    def check_health(self) -> dict[str, any]:
+    def check_health(self) -> dict[str, Any]:
         """Check if NIM API is accessible."""
         if not self.api_key:
             return {

@@ -7,8 +7,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 # Don't import full app to avoid model loading issues
-from fastapi import FastAPI, HTTPException
-from app.api.routes.style_transfer import router, StyleTransferRequest
+from app.api.routes.style_transfer import StyleTransferRequest
 from app.core.config import Settings
 
 
@@ -33,9 +32,7 @@ def test_style_transfer_request_model():
     """Test request model validation."""
     # Valid request
     request = StyleTransferRequest(
-        image_id="/path/to/image.jpg",
-        style_prompt="oil painting style",
-        strength=0.75
+        image_id="/path/to/image.jpg", style_prompt="oil painting style", strength=0.75
     )
     assert request.image_id == "/path/to/image.jpg"
     assert request.style_prompt == "oil painting style"
@@ -43,10 +40,7 @@ def test_style_transfer_request_model():
 
     # Test strength bounds
     with pytest.raises(Exception):  # pydantic validation error
-        StyleTransferRequest(
-            image_id="/path/to/image.jpg",
-            strength=1.5
-        )
+        StyleTransferRequest(image_id="/path/to/image.jpg", strength=1.5)
 
 
 def test_style_library_operations(tmp_path):
@@ -108,6 +102,7 @@ def test_processing_time_tracking():
 
     # Cleanup
     import shutil
+
     shutil.rmtree(settings.output_dir, ignore_errors=True)
 
 
@@ -115,11 +110,10 @@ def test_style_transfer_request_without_style():
     """Test request without style (should fail)."""
     from app.models.style_library import StyleLibrary
     from app.core.config import Settings
-    from app.api.routes.style_transfer import StyleTransferRequest
 
     settings = Settings()
     settings.output_dir = "test_outputs"
-    library = StyleLibrary(settings)
+    _ = StyleLibrary(settings)
 
     # Request without style_prompt or style_id
     # In actual route, this would raise HTTPException

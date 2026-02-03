@@ -31,8 +31,7 @@ def valid_image() -> BytesIO:
 def test_upload_valid_image(client, valid_image):
     """Test uploading a valid image."""
     response = client.post(
-        "/api/upload",
-        files={"file": ("test.jpg", valid_image, "image/jpeg")}
+        "/api/upload", files={"file": ("test.jpg", valid_image, "image/jpeg")}
     )
 
     assert response.status_code == 200
@@ -50,8 +49,7 @@ def test_upload_png_format(client, valid_image):
     img_io.seek(0)
 
     response = client.post(
-        "/api/upload",
-        files={"file": ("test.png", img_io, "image/png")}
+        "/api/upload", files={"file": ("test.png", img_io, "image/png")}
     )
 
     assert response.status_code == 200
@@ -61,7 +59,7 @@ def test_upload_invalid_format(client):
     """Test uploading invalid format."""
     response = client.post(
         "/api/upload",
-        files={"file": ("test.txt", BytesIO(b"not an image"), "text/plain")}
+        files={"file": ("test.txt", BytesIO(b"not an image"), "text/plain")},
     )
 
     assert response.status_code == 400
@@ -73,8 +71,7 @@ def test_upload_large_file(client):
     # Create a fake large file
     large_content = BytesIO(b"x" * 20 * 1024 * 1024)  # 20MB
     response = client.post(
-        "/api/upload",
-        files={"file": ("large.jpg", large_content, "image/jpeg")}
+        "/api/upload", files={"file": ("large.jpg", large_content, "image/jpeg")}
     )
 
     assert response.status_code == 413
