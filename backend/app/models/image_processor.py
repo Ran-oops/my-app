@@ -28,7 +28,8 @@ class ImageProcessor:
         max_dim = max(image.size)
         if max_dim > self.settings.max_dimension:
             scale = self.settings.max_dimension / max_dim
-            new_size = tuple(int(dim * scale) for dim in image.size)
+            width, height = image.size
+            new_size = (int(width * scale), int(height * scale))
             image = image.resize(new_size, Image.Resampling.LANCZOS)
 
         return image
