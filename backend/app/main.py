@@ -3,6 +3,7 @@
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import Settings, get_settings
+from app.core.cleanup import manual_cleanup, get_directory_stats
 from app.models.style_transfer import StyleTransferEngine
 from app.models.image_processor import ImageProcessor
 from app.models.style_library import StyleLibrary
@@ -55,10 +56,26 @@ app.add_middleware(
 )
 
 # Include routers
-app.include_router(outputs.router, tags=["outputs"])
+app.include_router(outputs_router, tags=["outputs"])
 
 
 @app.get("/")
 async def root() -> dict[str, str]:
     """Health check endpoint."""
     return {"status": "ok", "message": "Style Transfer API is running"}
+
+
+@app.get("/stats")
+async def get_stats(settings: Settings = Depends(get_settings)) -> dict[str, any]:
+    """Get statistics about files in upload and output directories."""
+    return get_directory_stats(settings)
+
+
+@app.post("/cleanup")
+async def run_cleanup(settings: Settings = Depends(get_settings)) -> dict[str, str | int]:
+    """Manually trigger file cleanup."""
+    result = manual_cleanup(settings)
+    return {
+        "status": "completed",
+        **result
+    }
