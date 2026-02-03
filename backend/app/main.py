@@ -5,6 +5,7 @@ from fastapi import FastAPI, Depends, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 from typing import Dict
 from slowapi.errors import RateLimitExceeded
@@ -17,6 +18,7 @@ from app.api.routes import upload, style_transfer
 from app.api.routes.outputs.outputs import router as outputs_router
 from app.core.error_handlers import register_error_handlers, log_requests
 from app.core.rate_limit import get_limiter, rate_limit_handler
+from app.core.metrics import get_tracker, format_prometheus_metrics, get_system_metrics
 
 _processor: ImageProcessor | None = None
 _engine: NIMStyleTransferEngine | None = None
@@ -265,3 +267,72 @@ async def run_cleanup(settings: Settings = Depends(get_settings)) -> CleanupResp
     """Manually trigger file cleanup."""
     result = manual_cleanup(settings)
     return CleanupResponse(status="completed", deleted_files=result["deleted_files"])
+
+
+@app.get(
+    "/metrics",
+    response_class=PlainTextResponse,
+    tags=["Health"],
+    summary="Prometheus metrics",
+    description="Returns metrics in Prometheus text format for scraping by monitoring systems. Includes request counts, response times, error counts, and system metrics.",
+    operation_id="get_prometheus_metrics",
+)
+async def get_prometheus_metrics_endpoint() -> PlainTextResponse:
+    """Get Prometheus-formatted metrics."""
+    metrics = get_tracker().get_metrics()
+    system = get_system_metrics()
+    return PlainTextResponse(
+        content=format_prometheus_metrics(metrics, system), media_type="text/plain"
+    )
+
+
+class MetricsResponse(BaseModel):
+    """Metrics response model."""
+
+    uptime_seconds: float = Field(..., description="Service uptime in seconds")
+    requests: Dict[str, int] = Field(..., description="Request count per endpoint")
+    request_times_avg: Dict[str, float] = Field(
+        ..., description="Average response time per endpoint (seconds)"
+    )
+    request_times_p95: Dict[str, float] = Field(
+        ..., description="P95 response time per endpoint (seconds)"
+    )
+    errors: Dict[str, int] = Field(..., description="Error count per endpoint and status code")
+
+
+class SystemMetricsResponse(BaseModel):
+    """System metrics response model."""
+
+    cpu_percent: float = Field(..., description="CPU usage percentage")
+    memory_percent: float = Field(..., description="Memory usage percentage")
+    memory_available_mb: float = Field(..., description="Available memory in MB")
+    memory_used_mb: float = Field(..., description="Used memory in MB")
+    disk_usage_percent: float = Field(..., description="Disk usage percentage")
+    process_memory_mb: float = Field(..., description="Process memory usage in MB")
+    process_cpu_percent: float = Field(..., description="Process CPU usage percentage")
+
+
+@app.get(
+    "/metrics/json",
+    response_model=MetricsResponse,
+    tags=["Health"],
+    summary="Metrics JSON",
+    description="Returns application metrics in JSON format. Useful for custom monitoring integrations.",
+    operation_id="get_metrics_json",
+)
+async def get_metrics_json() -> MetricsResponse:
+    """Get metrics in JSON format."""
+    return MetricsResponse(**get_tracker().get_metrics())
+
+
+@app.get(
+    "/metrics/system",
+    response_model=SystemMetricsResponse,
+    tags=["Health"],
+    summary="System metrics",
+    description="Returns system resource metrics including CPU, memory, and disk usage.",
+    operation_id="get_system_metrics",
+)
+async def get_system_metrics_endpoint() -> SystemMetricsResponse:
+    """Get system resource metrics."""
+    return SystemMetricsResponse(**get_system_metrics())
