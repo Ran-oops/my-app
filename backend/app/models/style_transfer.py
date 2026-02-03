@@ -1,6 +1,6 @@
 from PIL import Image
 import torch
-from diffusers import AutoPipelineForImage2Image
+from diffusers.pipelines.auto_pipeline import AutoPipelineForImage2Image
 from app.core.config import Settings
 
 
