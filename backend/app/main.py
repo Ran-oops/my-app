@@ -1,7 +1,10 @@
 """FastAPI application entry point."""
 
+import logging
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel
 from app.core.config import Settings, get_settings
 from app.models.nim_style_engine import NIMStyleTransferEngine
@@ -10,6 +13,7 @@ from app.models.style_library import StyleLibrary
 from app.core.cleanup import manual_cleanup, get_directory_stats
 from app.api.routes import upload, style_transfer
 from app.api.routes.outputs.outputs import router as outputs_router
+from app.core.error_handlers import register_error_handlers, log_requests
 from typing import Dict
 
 # Singletons
@@ -78,14 +82,40 @@ app = FastAPI(
     version="0.1.0",
 )
 
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    handlers=[logging.StreamHandler()],
+)
+
+# Request logging middleware
+app.middleware("http")(log_requests)
+
+# Trusted hosts
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["*"])
+
+# Gzip middleware for response compression
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+
 # CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:3000"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://localhost:3000",
+        "http://127.0.0.1:5173",
+        "http://127.0.0.1:3000",
+    ],
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["*"],
+    expose_headers=["X-Process-Time"],
+    max_age=600,
 )
+
+# Register global error handlers
+register_error_handlers(app)
 
 # Include routers
 app.include_router(upload.router, prefix="/api", tags=["upload"])
