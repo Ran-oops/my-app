@@ -5,7 +5,8 @@ from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from typing import Dict
 from app.core.config import Settings, get_settings
 from app.models.nim_style_engine import NIMStyleTransferEngine
 from app.models.image_processor import ImageProcessor
@@ -14,7 +15,6 @@ from app.core.cleanup import manual_cleanup, get_directory_stats
 from app.api.routes import upload, style_transfer
 from app.api.routes.outputs.outputs import router as outputs_router
 from app.core.error_handlers import register_error_handlers, log_requests
-from typing import Dict
 
 # Singletons
 _processor: ImageProcessor | None = None
@@ -46,59 +46,89 @@ def get_library(settings: Settings = Depends(get_settings)) -> StyleLibrary:
     return _library
 
 
-# Response models
 class HealthResponse(BaseModel):
     """Health check response."""
 
-    status: str
-    message: str | None = None
+    status: str = Field(..., description="Service status: 'ok' if healthy")
+    message: str | None = Field(None, description="Optional status message")
 
 
 class NIMHealthResponse(BaseModel):
     """NIM API health check response."""
 
-    status: str
-    message: str
-    api_available: bool
+    status: str = Field(..., description="Health check status: 'healthy' or 'unhealthy'")
+    message: str = Field(..., description="Detailed health status message")
+    api_available: bool = Field(..., description="Whether the NVIDIA NIM API is accessible")
 
 
 class StatsResponse(BaseModel):
     """Directory statistics response."""
 
-    uploads: Dict[str, int]
-    outputs: Dict[str, int]
+    uploads: Dict[str, int] = Field(..., description="Upload directory statistics")
+    outputs: Dict[str, int] = Field(..., description="Output directory statistics")
 
 
 class CleanupResponse(BaseModel):
     """Cleanup response."""
 
-    status: str
-    deleted_files: int
+    status: str = Field(..., description="Cleanup operation status")
+    deleted_files: int = Field(..., description="Number of deleted files")
 
 
 app = FastAPI(
     title="Style Transfer API",
-    description="Image style transfer using Stable Diffusion",
-    version="0.1.0",
+    description="""
+AI-powered image style transfer API using NVIDIA NIM.
+
+This API allows you to upload images and apply various artistic styles using generative AI models.
+It uses the NVIDIA NIM API for fast, cloud-based style transfer without requiring local GPU resources.
+
+## Features
+
+- Upload and process images in various formats (JPG, PNG, WebP)
+- Apply 8 predefined artistic styles or custom style prompts
+- Real-time style transfer with adjustable parameters
+- File management for uploads and outputs
+- Health monitoring and statistics
+
+## Authentication
+
+The API uses the NVIDIA NIM API key for authentication. Configure the `NIM_API_KEY` in your environment
+variables. Get your free API key from: https://build.nvidia.com/
+
+## Rate Limits
+
+The API may have rate limits based on your NVIDIA NIM plan. Check your NIM dashboard for details.
+    """,
+    version="1.0.0",
+    docs_url="/docs",
+    redoc_url="/redoc",
+    openapi_url="/openapi.json",
+    terms_of_service="https://example.com/terms/",
+    contact={"name": "API Support", "email": "support@example.com"},
+    license_info={"name": "MIT License", "url": "https://opensource.org/licenses/MIT"},
+    tags=[
+        {"name": "Health", "description": "Service health and monitoring endpoints"},
+        {"name": "Upload", "description": "Image upload and preprocessing operations"},
+        {"name": "Style Transfer", "description": "Style transfer and style management operations"},
+        {"name": "Outputs", "description": "Generated image retrieval and management"},
+    ],
 )
 
-# Configure logging
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
     handlers=[logging.StreamHandler()],
 )
 
-# Request logging middleware
+
 app.middleware("http")(log_requests)
 
-# Trusted hosts
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["*"])
 
-# Gzip middleware for response compression
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
-# CORS middleware
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -114,22 +144,58 @@ app.add_middleware(
     max_age=600,
 )
 
-# Register global error handlers
 register_error_handlers(app)
 
-# Include routers
-app.include_router(upload.router, prefix="/api", tags=["upload"])
-app.include_router(style_transfer.router, prefix="/api", tags=["style-transfer"])
-app.include_router(outputs_router, tags=["outputs"])
+app.include_router(upload.router, prefix="/api", tags=["Upload"])
+app.include_router(style_transfer.router, prefix="/api", tags=["Style Transfer"])
+app.include_router(outputs_router, tags=["Outputs"])
 
 
-@app.get("/", response_model=HealthResponse)
+@app.get(
+    "/",
+    response_model=HealthResponse,
+    tags=["Health"],
+    summary="Health check",
+    description="Check if the API service is running and healthy.",
+    responses={
+        200: {
+            "description": "Service is healthy",
+            "content": {
+                "application/json": {
+                    "example": {"status": "ok", "message": "Style Transfer API is running"}
+                }
+            },
+        }
+    },
+    operation_id="health_check",
+)
 async def root() -> HealthResponse:
     """Health check endpoint."""
     return HealthResponse(status="ok", message="Style Transfer API is running")
 
 
-@app.get("/health/nim", response_model=NIMHealthResponse)
+@app.get(
+    "/health/nim",
+    response_model=NIMHealthResponse,
+    tags=["Health"],
+    summary="NIM API health check",
+    description="Check if the NVIDIA NIM API is accessible and operational. This endpoint verifies the API key and connectivity to the NIM service.",
+    responses={
+        200: {
+            "description": "NIM API health status",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "status": "healthy",
+                        "message": "NIM API is responding",
+                        "api_available": True,
+                    }
+                }
+            },
+        }
+    },
+    operation_id="nim_health_check",
+)
 async def check_nim_health(
     engine: NIMStyleTransferEngine = Depends(get_engine),
 ) -> NIMHealthResponse:
@@ -138,7 +204,27 @@ async def check_nim_health(
     return NIMHealthResponse(**health)
 
 
-@app.get("/stats", response_model=StatsResponse)
+@app.get(
+    "/stats",
+    response_model=StatsResponse,
+    tags=["Health"],
+    summary="Storage statistics",
+    description="Get current statistics about files in upload and output directories. Useful for monitoring storage usage.",
+    responses={
+        200: {
+            "description": "Storage statistics",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "uploads": {"files": 5, "total_size_mb": 12.5},
+                        "outputs": {"files": 3, "total_size_mb": 8.2},
+                    }
+                }
+            },
+        }
+    },
+    operation_id="get_storage_stats",
+)
 async def get_stats(settings: Settings = Depends(get_settings)) -> StatsResponse:
     """Get statistics about files in upload and output directories."""
     stats = get_directory_stats(settings)
@@ -148,7 +234,22 @@ async def get_stats(settings: Settings = Depends(get_settings)) -> StatsResponse
     )
 
 
-@app.post("/cleanup", response_model=CleanupResponse)
+@app.post(
+    "/cleanup",
+    response_model=CleanupResponse,
+    tags=["Health"],
+    summary="Cleanup old files",
+    description="Manually trigger cleanup of old files from upload and output directories. Use this to free up storage space.",
+    responses={
+        200: {
+            "description": "Cleanup completed successfully",
+            "content": {
+                "application/json": {"example": {"status": "completed", "deleted_files": 7}}
+            },
+        }
+    },
+    operation_id="cleanup_files",
+)
 async def run_cleanup(settings: Settings = Depends(get_settings)) -> CleanupResponse:
     """Manually trigger file cleanup."""
     result = manual_cleanup(settings)
