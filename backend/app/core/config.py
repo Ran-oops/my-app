@@ -23,6 +23,11 @@ class Settings(BaseSettings):
     model_id: str = "runwayml/stable-diffusion-v1-5"
     device: str = "cuda"  # or "cpu"
 
+    # NIM API settings
+    use_nim: bool = True  # Use NVIDIA NIM API instead of local model
+    nim_api_url: str = "https://ai.api.nvidia.com/v1/genai/stabilityai/stable-diffusion-3-medium"
+    nim_api_key: str = ""  # Set via environment variable NIM_API_KEY
+
     # Style transfer defaults
     default_strength: float = 0.75
     default_guidance_scale: float = 7.5

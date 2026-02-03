@@ -2,11 +2,11 @@ from fastapi import APIRouter, HTTPException, Body, Depends
 from PIL import Image
 import time
 from pathlib import Path
-from app.models.style_transfer import StyleTransferEngine
+from app.models.nim_style_engine import NIMStyleTransferEngine
 from app.models.style_library import StyleLibrary
 from app.core.config import Settings, get_settings
 from pydantic import BaseModel, Field
-from typing import Optional
+from typing import Optional, List, Dict, Any
 
 router = APIRouter()
 
@@ -60,20 +60,8 @@ async def transfer_style(
     if not prompt:
         raise HTTPException(status_code=400, detail="Either style_prompt or style_id required")
 
-    # Create mock engine for testing (skip actual model loading)
-    # In production, this would be: engine = StyleTransferEngine(settings)
-    class MockEngine:
-        def apply_style(self, image, prompt, strength, guidance_scale, num_steps):
-            # Mock: return a modified version of image
-            # Just change color to show "processing" happened
-            import numpy as np
-            img_array = np.array(image)
-            # Simple color shift as mock
-            img_array = img_array.astype(int)
-            img_array = (img_array + 20) % 255
-            return Image.fromarray(img_array.astype('uint8'))
-
-    engine = MockEngine()
+    # Use NIM engine for style transfer
+    engine = NIMStyleTransferEngine(settings)
 
     # Apply style transfer
     try:
@@ -104,29 +92,41 @@ async def transfer_style(
     )
 
 
-@router.get("/styles")
+class StyleListResponse(BaseModel):
+    """Style list response model."""
+    styles: List[Dict[str, Any]]
+    count: int
+
+
+@router.get("/styles", response_model=StyleListResponse)
 async def list_styles(
-    library: StyleLibrary = Depends(lambda: StyleLibrary(get_settings()))
-) -> dict[str, any]:
+    library: StyleLibrary = Depends(lambda: StyleLibrary(get_settings())),
+) -> StyleListResponse:
     """List available preset styles."""
     styles = library.list_styles()
-    return {
-        "styles": styles,
-        "count": len(styles)
-    }
+    return StyleListResponse(
+        styles=styles,
+        count=len(styles)
+    )
 
 
-@router.post("/styles")
+class StyleCreateResponse(BaseModel):
+    """Style creation response model."""
+    message: str
+    style: Dict[str, Any]
+
+
+@router.post("/styles", response_model=StyleCreateResponse)
 async def create_style(
     name: str,
     image_path: str,
-    prompt: str | None = None,
-    tags: list[str] | None = None,
-    library: StyleLibrary = Depends(lambda: StyleLibrary(get_settings()))
-) -> dict[str, any]:
+    prompt: Optional[str] = None,
+    tags: Optional[List[str]] = None,
+    library: StyleLibrary = Depends(lambda: StyleLibrary(get_settings())),
+) -> StyleCreateResponse:
     """Create a new style preset."""
     style = library.add_style(name, image_path, prompt, tags)
-    return {
-        "message": "Style created",
-        "style": style
-    }
+    return StyleCreateResponse(
+        message="Style created",
+        style=style
+    )

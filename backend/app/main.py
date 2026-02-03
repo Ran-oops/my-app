@@ -2,17 +2,19 @@
 
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 from app.core.config import Settings, get_settings
-from app.core.cleanup import manual_cleanup, get_directory_stats
-from app.models.style_transfer import StyleTransferEngine
+from app.models.nim_style_engine import NIMStyleTransferEngine
 from app.models.image_processor import ImageProcessor
 from app.models.style_library import StyleLibrary
+from app.core.cleanup import manual_cleanup, get_directory_stats
 from app.api.routes import upload, style_transfer
 from app.api.routes.outputs.outputs import router as outputs_router
+from typing import Optional, Dict, Any
 
 # Singletons
 _processor: ImageProcessor | None = None
-_engine: StyleTransferEngine | None = None
+_engine: NIMStyleTransferEngine | None = None
 _library: StyleLibrary | None = None
 
 
@@ -24,11 +26,11 @@ def get_processor(settings: Settings = Depends(get_settings)) -> ImageProcessor:
     return _processor
 
 
-def get_engine(settings: Settings = Depends(get_settings)) -> StyleTransferEngine:
+def get_engine(settings: Settings = Depends(get_settings)) -> NIMStyleTransferEngine:
     """Get style transfer engine singleton."""
     global _engine
     if _engine is None:
-        _engine = StyleTransferEngine(settings)
+        _engine = NIMStyleTransferEngine(settings)
     return _engine
 
 
@@ -38,6 +40,32 @@ def get_library(settings: Settings = Depends(get_settings)) -> StyleLibrary:
     if _library is None:
         _library = StyleLibrary(settings)
     return _library
+
+
+# Response models
+class HealthResponse(BaseModel):
+    """Health check response."""
+    status: str
+    message: str | None = None
+
+
+class NIMHealthResponse(BaseModel):
+    """NIM API health check response."""
+    status: str
+    message: str
+    api_available: bool
+
+
+class StatsResponse(BaseModel):
+    """Directory statistics response."""
+    uploads: Dict[str, int]
+    outputs: Dict[str, int]
+
+
+class CleanupResponse(BaseModel):
+    """Cleanup response."""
+    status: str
+    deleted_files: int
 
 
 app = FastAPI(
@@ -56,26 +84,39 @@ app.add_middleware(
 )
 
 # Include routers
+app.include_router(upload.router, prefix="/api", tags=["upload"])
+app.include_router(style_transfer.router, prefix="/api", tags=["style-transfer"])
 app.include_router(outputs_router, tags=["outputs"])
 
 
-@app.get("/")
-async def root() -> dict[str, str]:
+@app.get("/", response_model=HealthResponse)
+async def root() -> HealthResponse:
     """Health check endpoint."""
-    return {"status": "ok", "message": "Style Transfer API is running"}
+    return HealthResponse(status="ok", message="Style Transfer API is running")
 
 
-@app.get("/stats")
-async def get_stats(settings: Settings = Depends(get_settings)) -> dict[str, any]:
+@app.get("/health/nim", response_model=NIMHealthResponse)
+async def check_nim_health(engine: NIMStyleTransferEngine = Depends(get_engine)) -> NIMHealthResponse:
+    """Check NVIDIA NIM API health status."""
+    health = engine.check_health()
+    return NIMHealthResponse(**health)
+
+
+@app.get("/stats", response_model=StatsResponse)
+async def get_stats(settings: Settings = Depends(get_settings)) -> StatsResponse:
     """Get statistics about files in upload and output directories."""
-    return get_directory_stats(settings)
+    stats = get_directory_stats(settings)
+    return StatsResponse(
+        uploads=stats.get("uploads", {"files": 0, "total_size_mb": 0}),
+        outputs=stats.get("outputs", {"files": 0, "total_size_mb": 0}),
+    )
 
 
-@app.post("/cleanup")
-async def run_cleanup(settings: Settings = Depends(get_settings)) -> dict[str, str | int]:
+@app.post("/cleanup", response_model=CleanupResponse)
+async def run_cleanup(settings: Settings = Depends(get_settings)) -> CleanupResponse:
     """Manually trigger file cleanup."""
     result = manual_cleanup(settings)
-    return {
-        "status": "completed",
-        **result
-    }
+    return CleanupResponse(
+        status="completed",
+        deleted_files=result["deleted_files"]
+    )
