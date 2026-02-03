@@ -13,30 +13,36 @@ class ErrorResponse:
     """Standard error response format."""
 
     @staticmethod
-    def detail(message: str, status: int = status.HTTP_500, error_type: str = "internal_error") -> JSONResponse:
+    def detail(
+        message: str,
+        http_status: int = status.HTTP_500_INTERNAL_SERVER_ERROR,
+        error_type: str = "internal_error",
+    ) -> JSONResponse:
         logger.error(f"Error: {message} - Type: {error_type}")
         return JSONResponse(
-            status_code=status,
+            status_code=http_status,
             content={"error": message, "type": error_type},
         )
 
     @staticmethod
     def validation_error(message: str) -> JSONResponse:
-        return ErrorResponse.detail(message, status.HTTP_422, "validation_error")
+        return ErrorResponse.detail(
+            message, status.HTTP_422_UNPROCESSABLE_ENTITY, "validation_error"
+        )
 
     @staticmethod
     def not_found(message: str = "Resource not found") -> JSONResponse:
-        return ErrorResponse.detail(message, status.HTTP_404, "not_found")
+        return ErrorResponse.detail(message, status.HTTP_404_NOT_FOUND, "not_found")
 
     @staticmethod
     def unauthorized(message: str = "Unauthorized") -> JSONResponse:
-        return ErrorResponse.detail(message, status.HTTP_401, "unauthorized")
+        return ErrorResponse.detail(message, status.HTTP_401_UNAUTHORIZED, "unauthorized")
 
     @staticmethod
     def not_implemented(message: str = "Not implemented") -> JSONResponse:
-        return ErrorResponse.detail(message, status.HTTP_501, "not_implemented")
+        return ErrorResponse.detail(message, status.HTTP_501_NOT_IMPLEMENTED, "not_implemented")
 
-    @staticmethod
+
 def create_error_handler(status: int, error_type: str) -> Callable:
     def handler(request: Request, exc: Exception):
         logger.error(f"{error_type}: {str(exc)}", exc_info=True)
@@ -44,6 +50,7 @@ def create_error_handler(status: int, error_type: str) -> Callable:
             status_code=status,
             content={"error": str(exc), "type": error_type, "path": request.url.path},
         )
+
     return handler
 
 
@@ -53,9 +60,7 @@ def register_error_handlers(app) -> None:
 
     @app.exception_handler(ValidationError)
     async def validation_exception_handler(request: Request, exc: ValidationError):
-        return ErrorResponse.validation_error(
-            f"Validation error: {exc.errors()[0]['msg']}"
-        )
+        return ErrorResponse.validation_error(f"Validation error: {exc.errors()[0]['msg']}")
 
     @app.exception_handler(FileNotFoundError)
     async def not_found_handler(request: Request, exc: FileNotFoundError):
@@ -63,14 +68,18 @@ def register_error_handlers(app) -> None:
 
     @app.exception_handler(ValueError)
     async def value_error_handler(request: Request, exc: ValueError):
-        return ErrorResponse.detail(f"Invalid value: {str(exc)}", status_code=status.HTTP_400)
+        return ErrorResponse.detail(
+            f"Invalid value: {str(exc)}", http_status=status.HTTP_400_BAD_REQUEST
+        )
 
     @app.exception_handler(Exception)
     async def general_exception_handler(request: Request, exc: Exception):
         logger.exception("Unhandled exception occurred")
         return ErrorResponse.detail(
             f"Internal server error: {str(exc)}",
-            status_code=status.HTTP_500 if status.HTTP_500 not in request.app.state else 500,
+            http_status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            if status.HTTP_500_INTERNAL_SERVER_ERROR not in request.app.state
+            else 500,
             error_type="internal_error",
         )
 
