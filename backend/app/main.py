@@ -7,6 +7,7 @@ from app.models.style_transfer import StyleTransferEngine
 from app.models.image_processor import ImageProcessor
 from app.models.style_library import StyleLibrary
 from app.api.routes import upload, style_transfer
+from app.api.routes.outputs.outputs import router as outputs_router
 
 # Singletons
 _processor: ImageProcessor | None = None
@@ -52,6 +53,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Include routers
+app.include_router(outputs.router, tags=["outputs"])
 
 
 @app.get("/")
