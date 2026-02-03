@@ -1,12 +1,13 @@
 """FastAPI application entry point."""
 
 import logging
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, Field
 from typing import Dict
+from slowapi.errors import RateLimitExceeded
 from app.core.config import Settings, get_settings
 from app.models.nim_style_engine import NIMStyleTransferEngine
 from app.models.image_processor import ImageProcessor
@@ -15,8 +16,8 @@ from app.core.cleanup import manual_cleanup, get_directory_stats
 from app.api.routes import upload, style_transfer
 from app.api.routes.outputs.outputs import router as outputs_router
 from app.core.error_handlers import register_error_handlers, log_requests
+from app.core.rate_limit import get_limiter, rate_limit_handler
 
-# Singletons
 _processor: ImageProcessor | None = None
 _engine: NIMStyleTransferEngine | None = None
 _library: StyleLibrary | None = None
@@ -90,6 +91,7 @@ It uses the NVIDIA NIM API for fast, cloud-based style transfer without requirin
 - Real-time style transfer with adjustable parameters
 - File management for uploads and outputs
 - Health monitoring and statistics
+- Rate limiting to prevent abuse
 
 ## Authentication
 
@@ -98,7 +100,14 @@ variables. Get your free API key from: https://build.nvidia.com/
 
 ## Rate Limits
 
-The API may have rate limits based on your NVIDIA NIM plan. Check your NIM dashboard for details.
+Default rate limits:
+- 60 requests per minute
+- 1000 requests per hour
+
+These can be customized via environment variables:
+- RATE_LIMIT_ENABLED: Enable/disable rate limiting (default: true)
+- RATE_LIMIT_PER_MINUTE: Requests per minute (default: 60)
+- RATE_LIMIT_PER_HOUR: Requests per hour (default: 1000)
     """,
     version="1.0.0",
     docs_url="/docs",
@@ -115,13 +124,15 @@ The API may have rate limits based on your NVIDIA NIM plan. Check your NIM dashb
     ],
 )
 
+limiter = get_limiter()
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, rate_limit_handler)
 
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
     handlers=[logging.StreamHandler()],
 )
-
 
 app.middleware("http")(log_requests)
 

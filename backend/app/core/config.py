@@ -1,7 +1,7 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import field_validator, model_validator
 from functools import lru_cache
-from typing import Optional, Union
+from typing import Optional, Union, Literal
 
 
 class Settings(BaseSettings):
@@ -34,6 +34,13 @@ class Settings(BaseSettings):
     default_steps: int = 50
 
     timeout: int = 60
+
+    rate_limit_enabled: bool = True
+    rate_limit_per_minute: int = 60
+    rate_limit_per_hour: int = 1000
+    rate_limit_strategy: Literal["fixed-window", "sliding-window", "token-bucket"] = (
+        "sliding-window"
+    )
 
     @field_validator("max_upload_size")
     @classmethod
@@ -129,6 +136,24 @@ class Settings(BaseSettings):
                 f"min_dimension ({self.min_dimension}) and max_dimension ({self.max_dimension})"
             )
         return self
+
+    @field_validator("rate_limit_per_minute")
+    @classmethod
+    def validate_rate_limit_minute(cls, v: int) -> int:
+        if v < 1:
+            raise ValueError("rate_limit_per_minute must be at least 1")
+        if v > 1000:
+            raise ValueError("rate_limit_per_minute must not exceed 1000")
+        return v
+
+    @field_validator("rate_limit_per_hour")
+    @classmethod
+    def validate_rate_limit_hour(cls, v: int) -> int:
+        if v < 1:
+            raise ValueError("rate_limit_per_hour must be at least 1")
+        if v > 10000:
+            raise ValueError("rate_limit_per_hour must not exceed 10000")
+        return v
 
     @model_validator(mode="after")
     def validate_nim_config(self) -> "Settings":

@@ -4,8 +4,23 @@ from io import BytesIO
 from pydantic import BaseModel, Field
 from app.models.image_processor import ImageProcessor
 from app.core.config import Settings, get_settings
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 
 router = APIRouter()
+
+limiter = Limiter(key_func=get_remote_address)
+
+
+class UploadResponse(BaseModel):
+    """Image upload response model."""
+
+    message: str = Field(..., description="Success message after upload")
+    image_id: str = Field(
+        ..., description="Path or ID of the uploaded image for subsequent operations"
+    )
+    filename: str = Field(..., description="Original filename of the uploaded file")
+    size: int = Field(..., description="File size in bytes")
 
 
 class UploadResponse(BaseModel):
