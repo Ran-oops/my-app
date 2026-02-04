@@ -2,11 +2,32 @@ import {
   Close as CloseIcon,
   Download as DownloadIcon,
   History as HistoryIcon,
+  LibraryBooks as PresetsIcon,
 } from "@mui/icons-material";
-import { Box, Button, IconButton, Paper, Stack, Tab, Tabs, Typography } from "@mui/material";
+import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
+  Box,
+  Button,
+  IconButton,
+  Paper,
+  Stack,
+  Tab,
+  Tabs,
+  Typography,
+} from "@mui/material";
 import { motion } from "framer-motion";
 import type React from "react";
-import { lazy, type ReactNode, Suspense, useCallback, useState } from "react";
+import { lazy, type ReactNode, Suspense, useCallback, useEffect, useState } from "react";
+import { type EditOperation, type EditOperationType, useEditQueue } from "../hooks/useEditQueue";
+import {
+  createPreset,
+  deletePreset,
+  type EditPreset,
+  getPresets,
+  savePreset,
+} from "../hooks/usePresets";
 
 const CropEditor = lazy(() => import("./CropEditor"));
 const RotateFlipPanel = lazy(() => import("./RotateFlipPanel"));
@@ -15,6 +36,7 @@ const ResizePanel = lazy(() => import("./ResizePanel"));
 const SharpBlurPanel = lazy(() => import("./SharpBlurPanel"));
 const EnhancePanel = lazy(() => import("./EnhancePanel"));
 const FilterPanel = lazy(() => import("./FilterPanel"));
+const PresetManager = lazy(() => import("./PresetManager"));
 
 interface ImageEditorProps {
   imageUrl: string;
@@ -65,6 +87,17 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
   const [currentImage, setCurrentImage] = useState(imageUrl);
   const [currentFilename, setCurrentFilename] = useState(filename);
 
+  const editQueue = useEditQueue({ maxOperations: 20 });
+  const [presets, setPresets] = useState<EditPreset[]>([]);
+
+  const refreshPresets = useCallback(() => {
+    setPresets(getPresets());
+  }, []);
+
+  useEffect(() => {
+    refreshPresets();
+  }, [refreshPresets]);
+
   const handleTabChange = useCallback((_: React.SyntheticEvent, newValue: number) => {
     setActiveTab(TABS[newValue].id);
   }, []);
@@ -73,6 +106,36 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
     resultOrData: string | { x: number; y: number; width: number; height: number }
   ) => {
     if (typeof resultOrData === "string") {
+      const operationType: Record<EditorTab, EditOperationType> = {
+        crop: "crop",
+        rotate: "rotate",
+        adjust: "adjust",
+        resize: "resize",
+        sharpblur: "sharpen",
+        enhance: "denoise",
+        filter: "filter",
+      };
+
+      const operationNames: Record<EditorTab, string> = {
+        crop: "裁剪",
+        rotate: "旋转/翻转",
+        adjust: "调整",
+        resize: "调整尺寸",
+        sharpblur: "锐化/模糊",
+        enhance: "增强",
+        filter: "滤镜",
+      };
+
+      const type = operationType[activeTab];
+      const name = operationNames[activeTab];
+
+      editQueue.addOperation({
+        type,
+        operationId: `${type}-${Date.now()}`,
+        operationName: name,
+        inputFilename: currentFilename,
+        params: {},
+      });
       setCurrentFilename(resultOrData);
       setCurrentImage(`/api/edit/${resultOrData}`);
     } else {
@@ -81,6 +144,13 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
         const response = await cropImage({
           filename: currentFilename,
           ...resultOrData,
+        });
+        editQueue.addOperation({
+          type: "crop",
+          operationId: `crop-${Date.now()}`,
+          operationName: "裁剪",
+          inputFilename: currentFilename,
+          params: resultOrData,
         });
         setCurrentFilename(response.result_filename);
         setCurrentImage(`/api/edit/${response.result_filename}`);
@@ -93,10 +163,49 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
   const handleResetImage = useCallback(() => {
     setCurrentImage(imageUrl);
     setCurrentFilename(filename);
-  }, [imageUrl, filename]);
+    editQueue.clearQueue();
+  }, [imageUrl, filename, editQueue]);
+
+  const handleSavePreset = useCallback(
+    (name: string, description?: string) => {
+      const newPreset = createPreset(name, editQueue.getAppliedOperations(), description);
+      if (savePreset(newPreset)) {
+        refreshPresets();
+      }
+    },
+    [editQueue, refreshPresets]
+  );
+
+  const handleLoadPreset = useCallback(
+    (presetId: string) => {
+      const preset = getPresets().find((p) => p.id === presetId);
+      if (preset) {
+        editQueue.clearQueue();
+        preset.operations.forEach((op: EditOperation) => {
+          editQueue.addOperation({
+            type: op.type,
+            operationId: op.operationId,
+            operationName: op.operationName,
+            params: op.params,
+            inputFilename: op.inputFilename,
+          });
+        });
+      }
+    },
+    [editQueue]
+  );
+
+  const handleDeletePreset = useCallback(
+    (presetId: string) => {
+      deletePreset(presetId);
+      refreshPresets();
+    },
+    [refreshPresets]
+  );
 
   const activeTabIndex = TABS.findIndex((tab) => tab.id === activeTab);
   const animationKey = activeTab;
+  const [presetsExpanded, setPresetsExpanded] = useState(false);
 
   return (
     <Box sx={{ position: "relative", display: "flex", flexDirection: "column", gap: 2 }}>
@@ -234,6 +343,41 @@ export const ImageEditor: React.FC<ImageEditorProps> = ({
           </motion.div>
         </Suspense>
       </Paper>
+
+      <Accordion
+        expanded={presetsExpanded}
+        onChange={(_, expanded) => setPresetsExpanded(expanded)}
+        sx={{ mt: 2 }}
+      >
+        <AccordionSummary expandIcon={<PresetsIcon />} sx={{ cursor: "pointer" }}>
+          <Typography variant="h6" sx={{ flexGrow: 1 }}>
+            <PresetsIcon sx={{ verticalAlign: "middle", mr: 1 }} />
+            编辑预设
+          </Typography>
+          <Typography variant="caption" color="text.secondary">
+            {editQueue.operations.length} 个操作
+          </Typography>
+        </AccordionSummary>
+        <AccordionDetails>
+          <Suspense
+            fallback={
+              <Box sx={{ textAlign: "center", py: 4 }}>
+                <Typography variant="body2" color="text.secondary">
+                  加载预设管理器...
+                </Typography>
+              </Box>
+            }
+          >
+            <PresetManager
+              currentOperationCount={editQueue.operations.length}
+              onSavePreset={handleSavePreset}
+              onLoadPreset={handleLoadPreset}
+              onDeletePreset={handleDeletePreset}
+              presets={presets}
+            />
+          </Suspense>
+        </AccordionDetails>
+      </Accordion>
     </Box>
   );
 };
