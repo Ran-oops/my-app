@@ -142,6 +142,15 @@ export const autoEnhanceImage = async (payload: {
   return data
 }
 
+export const applyFilter = async (payload: {
+  filename: string
+  filter_type: string
+  intensity: number
+}): Promise<{ message: string; result_filename: string; result_path: string; original_filename: string; processing_time: number }> => {
+  const { data } = await api.post('/api/edit/filter', payload)
+  return data
+}
+
 export const getEditedImageUrl = (filename: string) => {
   return `${API_BASE_URL}/api/edit/${filename}`
 }

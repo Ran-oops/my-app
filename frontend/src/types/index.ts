@@ -113,3 +113,11 @@ export interface AutoEnhanceRequest {
   color_enhance: boolean
   sharpness_enhance: boolean
 }
+
+export type FilterType = 'grayscale' | 'sepia' | 'vintage' | 'polaroid' | 'warm' | 'cool' | 'dramatic' | 'bw_film' | 'kodachrome'
+
+export interface FilterRequest {
+  filename: string
+  filter_type: FilterType
+  intensity: number
+}

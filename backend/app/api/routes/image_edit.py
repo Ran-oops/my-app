@@ -2,10 +2,10 @@ from fastapi import APIRouter, HTTPException, Depends
 from fastapi.responses import FileResponse
 from pathlib import Path
 from pydantic import BaseModel, Field
-from typing import Optional
+from typing import Optional, Literal
 from app.core.config import Settings, get_settings
 import time
-from PIL import Image, ImageOps, ImageEnhance, ImageFilter
+from PIL import Image, ImageOps, ImageEnhance, ImageFilter, ImageDraw
 import io
 
 router = APIRouter()
@@ -138,6 +138,29 @@ class AutoEnhanceRequest(BaseModel):
     sharpness_enhance: bool = Field(
         default=True,
         description="Whether to enhance sharpness",
+    )
+
+
+class FilterRequest(BaseModel):
+    """Image filter request model."""
+
+    filename: str = Field(..., description="Filename of the image to filter")
+    filter_type: Literal[
+        "grayscale",
+        "sepia",
+        "vintage",
+        "polaroid",
+        "warm",
+        "cool",
+        "dramatic",
+        "bw_film",
+        "kodachrome",
+    ] = Field(..., description="Type of filter to apply")
+    intensity: float = Field(
+        default=1.0,
+        ge=0.0,
+        le=2.0,
+        description="Filter intensity (1.0 = normal, > 1.0 = stronger)",
     )
 
 
@@ -741,4 +764,143 @@ async def auto_enhance_image(
     except Exception as e:
         if not isinstance(e, HTTPException):
             raise HTTPException(status_code=500, detail=f"Auto-enhance operation failed: {e}")
+        raise
+
+
+def apply_sepia(img: Image.Image, intensity: float = 1.0) -> Image.Image:
+    """Apply sepia filter to image."""
+    img = img.convert("RGB")
+    pixels = img.load()
+    width, height = img.size
+
+    for row in range(height):
+        for col in range(width):
+            pixel = pixels[col, row]
+            if pixel is None:
+                continue
+            r, g, b = pixel
+
+            tr = int(0.393 * r + 0.769 * g + 0.189 * b)
+            tg = int(0.349 * r + 0.686 * g + 0.168 * b)
+            tb = int(0.272 * r + 0.534 * g + 0.131 * b)
+
+            tr = min(255, max(0, tr))
+            tg = min(255, max(0, tg))
+            tb = min(255, max(0, tb))
+
+            r_int = int(r * (1 - intensity) + tr * intensity)
+            g_int = int(g * (1 - intensity) + tg * intensity)
+            b_int = int(b * (1 - intensity) + tb * intensity)
+
+            pixels[col, row] = (r_int, g_int, b_int)
+
+    return img
+
+
+def apply_vintage(img: Image.Image, intensity: float = 1.0) -> Image.Image:
+    """Apply vintage filter to image."""
+    img = img.convert("RGB")
+    enhancer = ImageEnhance.Color(img)
+    img = enhancer.enhance(0.8 * intensity + 0.2)
+    enhancer = ImageEnhance.Brightness(img)
+    img = enhancer.enhance(0.9 * intensity + 0.1)
+    enhancer = ImageEnhance.Contrast(img)
+    img = enhancer.enhance(1.1 * intensity + 0.9)
+    return img
+
+
+@router.post(
+    "/filter",
+    response_model=ImageEditResponse,
+    summary="Apply filter to image",
+    description="Apply various preset filters to the image.",
+    operation_id="apply_filter",
+    tags=["Image Editing"],
+)
+async def apply_filter(
+    request: FilterRequest,
+    settings: Settings = Depends(get_settings),
+) -> ImageEditResponse:
+    """Apply a filter to an image."""
+    start_time = time.time()
+
+    try:
+        image_path = validate_image_exists(request.filename, settings)
+
+        with Image.open(image_path) as img:
+            img = img.convert("RGB")
+
+            if request.filter_type == "grayscale":
+                filtered = img.convert("L").convert("RGB")
+            elif request.filter_type == "sepia":
+                filtered = apply_sepia(img, request.intensity)
+            elif request.filter_type == "vintage":
+                filtered = apply_vintage(img, request.intensity)
+            elif request.filter_type == "polaroid":
+                filtered = img
+                enhancer = ImageEnhance.Color(filtered)
+                filtered = enhancer.enhance(0.9)
+                enhancer = ImageEnhance.Brightness(filtered)
+                filtered = enhancer.enhance(1.05)
+                enhancer = ImageEnhance.Contrast(filtered)
+                filtered = enhancer.enhance(1.1)
+            elif request.filter_type == "warm":
+                filtered = img
+                enhancer = ImageEnhance.Color(filtered)
+                filtered = enhancer.enhance(1.1)
+                enhancer = ImageEnhance.Brightness(filtered)
+                filtered = enhancer.enhance(1.05)
+            elif request.filter_type == "cool":
+                filtered = img
+                enhancer = ImageEnhance.Color(filtered)
+                filtered = enhancer.enhance(0.9)
+                enhancer = ImageEnhance.Brightness(filtered)
+                filtered = enhancer.enhance(1.05)
+            elif request.filter_type == "dramatic":
+                filtered = img
+                enhancer = ImageEnhance.Contrast(filtered)
+                filtered = enhancer.enhance(1.3)
+                enhancer = ImageEnhance.Color(filtered)
+                filtered = enhancer.enhance(1.1)
+                enhancer = ImageEnhance.Brightness(filtered)
+                filtered = enhancer.enhance(1.1)
+            elif request.filter_type == "bw_film":
+                filtered = img.convert("L").convert("RGB")
+                enhancer = ImageEnhance.Contrast(filtered)
+                filtered = enhancer.enhance(1.2)
+                enhancer = ImageEnhance.Brightness(filtered)
+                filtered = enhancer.enhance(1.1)
+            elif request.filter_type == "kodachrome":
+                filtered = img
+                enhancer = ImageEnhance.Color(filtered)
+                filtered = enhancer.enhance(1.2)
+                enhancer = ImageEnhance.Contrast(filtered)
+                filtered = enhancer.enhance(1.15)
+                enhancer = ImageEnhance.Brightness(filtered)
+                filtered = enhancer.enhance(1.05)
+            else:
+                filtered = img
+
+        Path(settings.output_dir).mkdir(parents=True, exist_ok=True)
+        timestamp = int(time.time())
+        result_filename = (
+            f"filtered_{request.filter_type}_{Path(request.filename).stem}_{timestamp}.jpg"
+        )
+        result_path = Path(settings.output_dir) / result_filename
+
+        filtered.save(result_path, quality=95)
+
+        processing_time = time.time() - start_time
+
+        return ImageEditResponse(
+            message=f"Filter '{request.filter_type}' applied successfully",
+            result_filename=result_filename,
+            result_path=str(result_path),
+            original_filename=request.filename,
+            processing_time=processing_time,
+        )
+
+    except Exception as e:
+        if not isinstance(e, HTTPException):
+            raise HTTPException(status_code=500, detail=f"Filter operation failed: {e}")
         raise
