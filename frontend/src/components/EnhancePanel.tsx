@@ -114,6 +114,22 @@ export const EnhancePanel: React.FC<EnhancePanelProps> = ({
     setSharpnessEnhance(true);
   }, []);
 
+  const getPreviewStyle = useCallback((): React.CSSProperties => {
+    if (tabValue !== 1) {
+      return {};
+    }
+
+    const contrast = contrastBoost ? 1.2 : 1.0;
+    const saturation = colorEnhance ? 1.2 : 1.0;
+    const brightness = sharpnessEnhance ? 1.1 : 1.0;
+    const sharpenContrast = sharpnessEnhance ? 1.1 : 1.0;
+
+    return {
+      filter: `contrast(${contrast * sharpenContrast}) saturate(${saturation}) brightness(${brightness})`,
+      transition: "filter 0.2s ease-out",
+    };
+  }, [tabValue, contrastBoost, colorEnhance, sharpnessEnhance]);
+
   return (
     <Box sx={{ position: "relative", display: "flex", flexDirection: "column", gap: 2 }}>
       <Paper sx={{ p: 2, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -148,6 +164,7 @@ export const EnhancePanel: React.FC<EnhancePanelProps> = ({
             display: "block",
             margin: "0 auto",
             borderRadius: 1,
+            ...getPreviewStyle(),
           }}
         />
 

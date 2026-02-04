@@ -120,6 +120,25 @@ export const SharpBlurPanel: React.FC<SharpBlurPanelProps> = ({
     setBlurAmount(0.0);
   }, []);
 
+  const getPreviewStyle = useCallback((): React.CSSProperties => {
+    if (tabValue === 1) {
+      return {
+        filter: `blur(${blurAmount}px)`,
+        transition: "filter 0.1s ease-out",
+      };
+    }
+
+    const sharpenFactor = Math.max(0, sharpness - 1);
+    const contrast = 1 + sharpenFactor * 0.3;
+    const brightness = 1 + sharpenFactor * 0.1;
+    const saturation = 1 + sharpenFactor * 0.1;
+
+    return {
+      filter: `contrast(${contrast}) brightness(${brightness}) saturate(${saturation})`,
+      transition: "filter 0.1s ease-out",
+    };
+  }, [tabValue, blurAmount, sharpness]);
+
   return (
     <Box sx={{ position: "relative", display: "flex", flexDirection: "column", gap: 2 }}>
       <Paper sx={{ p: 2, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -158,8 +177,7 @@ export const SharpBlurPanel: React.FC<SharpBlurPanelProps> = ({
             display: "block",
             margin: "0 auto",
             borderRadius: 1,
-            filter: tabValue === 1 ? `blur(${blurAmount}px)` : "none",
-            transition: "filter 0.1s ease-out",
+            ...getPreviewStyle(),
           }}
         />
 
