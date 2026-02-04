@@ -14,7 +14,15 @@ from app.models.nim_style_engine import NIMStyleTransferEngine
 from app.models.image_processor import ImageProcessor
 from app.models.style_library import StyleLibrary
 from app.core.cleanup import manual_cleanup, get_directory_stats
-from app.api.routes import upload, style_transfer, image_edit
+from app.api.routes import (
+    upload,
+    style_transfer,
+    image_edit,
+    batch_upload,
+    batch_transfer,
+    batch_edit,
+    batch_download,
+)
 from app.api.routes.outputs.outputs import router as outputs_router
 from app.core.error_handlers import register_error_handlers, log_requests
 from app.core.rate_limit import get_limiter, rate_limit_handler
@@ -161,7 +169,11 @@ register_error_handlers(app)
 
 app.include_router(upload.router, prefix="/api", tags=["Upload"])
 app.include_router(style_transfer.router, prefix="/api", tags=["Style Transfer"])
-app.include_router(image_edit.router, tags=["Image Editing"])
+app.include_router(image_edit.router, prefix="/api", tags=["Image Editing"])
+app.include_router(batch_upload.router, prefix="/api", tags=["Batch"])
+app.include_router(batch_transfer.router, prefix="/api", tags=["Batch"])
+app.include_router(batch_edit.router, prefix="/api", tags=["Batch"])
+app.include_router(batch_download.router, prefix="/api", tags=["Batch"])
 app.include_router(outputs_router, tags=["Outputs"])
 
 

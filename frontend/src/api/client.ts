@@ -230,3 +230,77 @@ export const getStats = async () => {
   const { data } = await api.get("/stats");
   return data;
 };
+
+export const batchUploadImages = async (
+  files: File[]
+): Promise<{
+  success: boolean;
+  message: string;
+  uploaded_files: string[];
+  total_count: number;
+}> => {
+  const formData = new FormData();
+  files.forEach((file) => {
+    formData.append("files", file);
+  });
+
+  const { data } = await api.post("/api/batch/upload", formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
+  return data;
+};
+
+export const batchStyleTransfer = async (payload: {
+  image_ids: string[];
+  style_id: string;
+  strength?: number;
+  guidance_scale?: number;
+  steps?: number;
+}): Promise<{
+  success: boolean;
+  message: string;
+  results: Array<{
+    success: boolean;
+    file: string;
+    output?: string;
+    error?: string;
+    processing_time?: number;
+  }>;
+  total: number;
+  count: number;
+  processing_time: number;
+}> => {
+  const { data } = await api.post("/api/batch/transfer", payload);
+  return data;
+};
+
+export const batchEditImages = async (payload: {
+  image_ids: string[];
+  operation: string;
+  params: Record<string, unknown>;
+}): Promise<{
+  success: boolean;
+  message: string;
+  results: Array<{
+    success: boolean;
+    file: string;
+    output?: string;
+    error?: string;
+    processing_time?: number;
+  }>;
+  total: number;
+  count: number;
+  processing_time: number;
+}> => {
+  const { data } = await api.post("/api/batch/edit", payload);
+  return data;
+};
+
+export const batchDownload = async (payload: { file_paths: string[] }): Promise<Blob> => {
+  const { data } = await api.post("/api/batch/download", payload, {
+    responseType: "blob",
+  });
+  return data;
+};

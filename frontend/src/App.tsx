@@ -1,9 +1,12 @@
-import { Box, CircularProgress, Container, Fade, Typography } from "@mui/material";
+import { Box, CircularProgress, Container, Fade, Tab, Tabs, Typography } from "@mui/material";
 import { motion } from "framer-motion";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useInView } from "react-intersection-observer";
 
 const ImageStyleTransfer = lazy(() => import("./components/ImageStyleTransfer"));
+const BatchProcessor = lazy(() => import("./components/BatchProcessor"));
+
+type TabValue = "single" | "batch";
 
 const headerVariants = {
   hidden: { opacity: 0, y: -30 },
@@ -24,6 +27,7 @@ const subtitleVariants = {
 
 function App() {
   const [headerRef, headerInView] = useInView({ triggerOnce: true });
+  const [activeTab, setActiveTab] = useState<TabValue>("single");
 
   return (
     <Fade in timeout={800}>
@@ -90,39 +94,68 @@ function App() {
 
             {/* Feature badges */}
             <Box display="flex" justifyContent="center" gap={2} mt={4} flexWrap="wrap">
-              {["8 Artistic Styles", "Powered by NVIDIA NIM", "Instant Results", "Free to Use"].map(
-                (badge, index) => (
-                  <motion.div
-                    key={badge}
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: 0.5 + index * 0.1 }}
+              {[
+                "8 Artistic Styles",
+                "Batch Processing",
+                "Powered by NVIDIA NIM",
+                "Instant Results",
+                "Free to Use",
+              ].map((badge, index) => (
+                <motion.div
+                  key={badge}
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 0.5 + index * 0.1 }}
+                >
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      bgcolor: "rgba(255,255,255,0.15)",
+                      backdropFilter: "blur(10px)",
+                      color: "white",
+                      px: 2,
+                      py: 1,
+                      borderRadius: 20,
+                      fontWeight: 600,
+                      border: "1px solid rgba(255,255,255,0.2)",
+                    }}
                   >
-                    <Typography
-                      variant="caption"
-                      sx={{
-                        bgcolor: "rgba(255,255,255,0.15)",
-                        backdropFilter: "blur(10px)",
-                        color: "white",
-                        px: 2,
-                        py: 1,
-                        borderRadius: 20,
-                        fontWeight: 600,
-                        border: "1px solid rgba(255,255,255,0.2)",
-                      }}
-                    >
-                      {badge}
-                    </Typography>
-                  </motion.div>
-                )
-              )}
+                    {badge}
+                  </Typography>
+                </motion.div>
+              ))}
             </Box>
+          </Box>
+
+          <Box sx={{ display: "flex", justifyContent: "center", mb: 4 }}>
+            <Tabs
+              value={activeTab}
+              onChange={(_: React.SyntheticEvent, newValue: TabValue) => setActiveTab(newValue)}
+              sx={{
+                bgcolor: "rgba(255,255,255,0.1)",
+                backdropFilter: "blur(10px)",
+                borderRadius: 2,
+                "& .MuiTabs-indicator": { bottom: 0 },
+              }}
+            >
+              <Tab
+                label="单图处理"
+                value="single"
+                sx={{ color: "rgba(255,255,255,0.8)", "&.Mui-selected": { color: "white" } }}
+              />
+              <Tab
+                label="批量处理"
+                value="batch"
+                sx={{ color: "rgba(255,255,255,0.8)", "&.Mui-selected": { color: "white" } }}
+              />
+            </Tabs>
           </Box>
 
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4, duration: 0.6 }}
+            key={activeTab}
           >
             <Suspense
               fallback={
@@ -131,7 +164,7 @@ function App() {
                 </Box>
               }
             >
-              <ImageStyleTransfer />
+              {activeTab === "single" ? <ImageStyleTransfer /> : <BatchProcessor />}
             </Suspense>
           </motion.div>
         </Container>

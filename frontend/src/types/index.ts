@@ -130,3 +130,87 @@ export interface FilterRequest {
   filter_type: FilterType;
   intensity: number;
 }
+
+export interface BatchUploadResponse {
+  success: boolean;
+  message: string;
+  uploaded_files: string[];
+  total_count: number;
+}
+
+export interface BatchTransferRequest {
+  image_ids: string[];
+  style_id: string;
+  strength?: number;
+  guidance_scale?: number;
+  steps?: number;
+}
+
+export interface BatchTransferResponse {
+  success: boolean;
+  message: string;
+  results: Array<{
+    success: boolean;
+    file: string;
+    output?: string;
+    error?: string;
+    processing_time?: number;
+  }>;
+  total: number;
+  count: number;
+  processing_time: number;
+}
+
+export interface BatchEditRequest {
+  image_ids: string[];
+  operation: string;
+  params: Record<string, unknown>;
+}
+
+export interface BatchEditResponse {
+  success: boolean;
+  message: string;
+  results: Array<{
+    success: boolean;
+    file: string;
+    output?: string;
+    error?: string;
+    processing_time?: number;
+  }>;
+  total: number;
+  count: number;
+  processing_time: number;
+}
+
+export interface BatchDownloadRequest {
+  file_paths: string[];
+}
+
+export type BatchOperationType = "upload" | "style_transfer" | "edit";
+
+export interface BatchOperation {
+  id: string;
+  type: BatchOperationType;
+  timestamp: number;
+  status: "pending" | "processing" | "completed" | "failed";
+  total: number;
+  count: number;
+  results?: Array<{
+    success: boolean;
+    file: string;
+    output?: string;
+    error?: string;
+    processing_time?: number;
+  }>;
+  error?: string;
+  processing_time?: number;
+  downloadable?: boolean;
+}
+
+export interface BatchOperationResult {
+  success: boolean;
+  file: string;
+  output?: string;
+  error?: string;
+  processing_time?: number;
+}
