@@ -1,26 +1,27 @@
-import React, { useState, useCallback } from 'react';
 import {
-  Box,
-  Paper,
-  TextField,
-  Button,
-  Typography,
-  IconButton,
-  Switch,
-  FormControlLabel,
-  Tabs,
-  Tab,
-  Stack,
-  Slider,
-} from '@mui/material';
-import {
-  PhotoSizeSelectLarge as ResizeIcon,
-  ZoomIn as ScaleIcon,
   Check as CheckIcon,
   Close as CloseIcon,
   RotateLeft as ResetIcon,
-} from '@mui/icons-material';
-import { CircularProgress } from '@mui/material';
+  PhotoSizeSelectLarge as ResizeIcon,
+  ZoomIn as ScaleIcon,
+} from "@mui/icons-material";
+import {
+  Box,
+  Button,
+  CircularProgress,
+  FormControlLabel,
+  IconButton,
+  Paper,
+  Slider,
+  Stack,
+  Switch,
+  Tab,
+  Tabs,
+  TextField,
+  Typography,
+} from "@mui/material";
+import type React from "react";
+import { useCallback, useState } from "react";
 
 interface ResizePanelProps {
   filename: string;
@@ -42,7 +43,13 @@ function TabPanel(props: TabPanelProps) {
   const { children, value, index, ...other } = props;
 
   return (
-    <div role="tabpanel" hidden={value !== index} id={`simple-tabpanel-${index}`} aria-labelledby={`simple-tab-${index}`} {...other}>
+    <div
+      role="tabpanel"
+      hidden={value !== index}
+      id={`simple-tabpanel-${index}`}
+      aria-labelledby={`simple-tab-${index}`}
+      {...other}
+    >
       {value === index && <Box sx={{ pt: 2 }}>{children}</Box>}
     </div>
   );
@@ -51,27 +58,27 @@ function TabPanel(props: TabPanelProps) {
 function a11yProps(index: number) {
   return {
     id: `simple-tab-${index}`,
-    'aria-controls': `simple-tabpanel-${index}`,
+    "aria-controls": `simple-tabpanel-${index}`,
   };
 }
 
 const PRESET_SCALES = [
-  { label: '25%', value: 0.25 },
-  { label: '50%', value: 0.5 },
-  { label: '75%', value: 0.75 },
-  { label: '100%', value: 1.0 },
-  { label: '150%', value: 1.5 },
-  { label: '200%', value: 2.0 },
+  { label: "25%", value: 0.25 },
+  { label: "50%", value: 0.5 },
+  { label: "75%", value: 0.75 },
+  { label: "100%", value: 1.0 },
+  { label: "150%", value: 1.5 },
+  { label: "200%", value: 2.0 },
 ];
 
 const COMMON_SIZES = [
-  { label: '100x100', width: 100, height: 100 },
-  { label: '320x320', width: 320, height: 320 },
-  { label: '640x640', width: 640, height: 640 },
-  { label: '800x600', width: 800, height: 600 },
-  { label: '1024x768', width: 1024, height: 768 },
-  { label: '1280x720', width: 1280, height: 720 },
-  { label: '1920x1080', width: 1920, height: 1080 },
+  { label: "100x100", width: 100, height: 100 },
+  { label: "320x320", width: 320, height: 320 },
+  { label: "640x640", width: 640, height: 640 },
+  { label: "800x600", width: 800, height: 600 },
+  { label: "1024x768", width: 1024, height: 768 },
+  { label: "1280x720", width: 1280, height: 720 },
+  { label: "1920x1080", width: 1920, height: 1080 },
 ];
 
 export const ResizePanel: React.FC<ResizePanelProps> = ({
@@ -94,7 +101,7 @@ export const ResizePanel: React.FC<ResizePanelProps> = ({
   const handleWidthChange = useCallback(
     (newWidth: string) => {
       const w = parseInt(newWidth, 10);
-      if (!isNaN(w) && w > 0) {
+      if (!Number.isNaN(w) && w > 0) {
         setWidth(w);
         if (maintainAspectRatio) {
           setHeight(Math.round(w / aspectRatio));
@@ -107,7 +114,7 @@ export const ResizePanel: React.FC<ResizePanelProps> = ({
   const handleHeightChange = useCallback(
     (newHeight: string) => {
       const h = parseInt(newHeight, 10);
-      if (!isNaN(h) && h > 0) {
+      if (!Number.isNaN(h) && h > 0) {
         setHeight(h);
         if (maintainAspectRatio) {
           setWidth(Math.round(h * aspectRatio));
@@ -130,7 +137,7 @@ export const ResizePanel: React.FC<ResizePanelProps> = ({
   const handleApplyResize = useCallback(async () => {
     setIsApplying(true);
     try {
-      const { resizeImage } = await import('../api/client');
+      const { resizeImage } = await import("../api/client");
       const response = await resizeImage({
         filename,
         width,
@@ -139,7 +146,7 @@ export const ResizePanel: React.FC<ResizePanelProps> = ({
       });
       onApply(response.result_filename);
     } catch (error) {
-      console.error('Failed to resize image:', error);
+      console.error("Failed to resize image:", error);
     } finally {
       setIsApplying(false);
     }
@@ -153,14 +160,14 @@ export const ResizePanel: React.FC<ResizePanelProps> = ({
   const handleApplyScale = useCallback(async () => {
     setIsApplying(true);
     try {
-      const { scaleImage } = await import('../api/client');
+      const { scaleImage } = await import("../api/client");
       const response = await scaleImage({
         filename,
         scale,
       });
       onApply(response.result_filename);
     } catch (error) {
-      console.error('Failed to scale image:', error);
+      console.error("Failed to scale image:", error);
     } finally {
       setIsApplying(false);
     }
@@ -196,13 +203,13 @@ export const ResizePanel: React.FC<ResizePanelProps> = ({
   const newHeight = getPreviewHeight();
 
   return (
-    <Box sx={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 2 }}>
-      <Paper sx={{ p: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Box sx={{ position: "relative", display: "flex", flexDirection: "column", gap: 2 }}>
+      <Paper sx={{ p: 2, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <Stack direction="row" alignItems="center" spacing={2}>
           <ResizeIcon color="primary" />
           <Typography variant="h6">尺寸调整</Typography>
         </Stack>
-        <Box sx={{ display: 'flex', gap: 1 }}>
+        <Box sx={{ display: "flex", gap: 1 }}>
           <IconButton onClick={onCancel} color="error">
             <CloseIcon />
           </IconButton>
@@ -226,17 +233,17 @@ export const ResizePanel: React.FC<ResizePanelProps> = ({
           src={imageUrl}
           alt="Resize preview"
           sx={{
-            width: '100%',
+            width: "100%",
             maxWidth: 600,
             maxHeight: 400,
-            objectFit: 'contain',
-            display: 'block',
-            margin: '0 auto',
+            objectFit: "contain",
+            display: "block",
+            margin: "0 auto",
             borderRadius: 1,
           }}
         />
 
-        <Box sx={{ mt: 2, textAlign: 'center' }}>
+        <Box sx={{ mt: 2, textAlign: "center" }}>
           <Typography variant="caption" color="text.secondary">
             原始尺寸: {originalWidth} × {originalHeight} px
           </Typography>
@@ -250,16 +257,23 @@ export const ResizePanel: React.FC<ResizePanelProps> = ({
           )}
         </Box>
 
-        <Tabs value={tabValue} onChange={(_, v) => setTabValue(v)} sx={{ mt: 3, borderBottom: 1, borderColor: 'divider' }}>
+        <Tabs
+          value={tabValue}
+          onChange={(_, v) => setTabValue(v)}
+          sx={{ mt: 3, borderBottom: 1, borderColor: "divider" }}
+        >
           <Tab label="调整尺寸" {...a11yProps(0)} icon={<ResizeIcon />} iconPosition="start" />
           <Tab label="缩放比例" {...a11yProps(1)} icon={<ScaleIcon />} iconPosition="start" />
         </Tabs>
 
         <TabPanel value={tabValue} index={0}>
           <Stack spacing={3}>
-            <FormControlLabel control={<Switch checked={maintainAspectRatio} onChange={handleAspectRatioToggle} />} label="保持宽高比" />
+            <FormControlLabel
+              control={<Switch checked={maintainAspectRatio} onChange={handleAspectRatioToggle} />}
+              label="保持宽高比"
+            />
 
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
               <TextField
                 label="宽度 (px)"
                 type="number"
@@ -293,7 +307,9 @@ export const ResizePanel: React.FC<ResizePanelProps> = ({
                     size="small"
                     onClick={() => {
                       setWidth(size.width);
-                      setHeight(maintainAspectRatio ? Math.round(size.width / aspectRatio) : size.height);
+                      setHeight(
+                        maintainAspectRatio ? Math.round(size.width / aspectRatio) : size.height
+                      );
                     }}
                     sx={{ minWidth: 80 }}
                   >
@@ -303,8 +319,13 @@ export const ResizePanel: React.FC<ResizePanelProps> = ({
               </Stack>
             </Box>
 
-            <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2 }}>
-              <Button variant="outlined" startIcon={<ResetIcon />} onClick={handleResetResize} disabled={!hasResizeChanges}>
+            <Box sx={{ display: "flex", justifyContent: "center", gap: 2 }}>
+              <Button
+                variant="outlined"
+                startIcon={<ResetIcon />}
+                onClick={handleResetResize}
+                disabled={!hasResizeChanges}
+              >
                 重置
               </Button>
               <Button
@@ -322,7 +343,14 @@ export const ResizePanel: React.FC<ResizePanelProps> = ({
         <TabPanel value={tabValue} index={1}>
           <Stack spacing={3}>
             <Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  mb: 1,
+                }}
+              >
                 <Typography variant="body2" fontWeight="medium">
                   缩放比例
                 </Typography>
@@ -349,7 +377,7 @@ export const ResizePanel: React.FC<ResizePanelProps> = ({
                 {PRESET_SCALES.map((preset) => (
                   <Button
                     key={preset.value}
-                    variant={scale === preset.value ? 'contained' : 'outlined'}
+                    variant={scale === preset.value ? "contained" : "outlined"}
                     size="small"
                     onClick={() => setScale(preset.value)}
                     sx={{ minWidth: 60 }}
@@ -360,8 +388,13 @@ export const ResizePanel: React.FC<ResizePanelProps> = ({
               </Stack>
             </Box>
 
-            <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2 }}>
-              <Button variant="outlined" startIcon={<ResetIcon />} onClick={handleResetScale} disabled={!hasScaleChanges}>
+            <Box sx={{ display: "flex", justifyContent: "center", gap: 2 }}>
+              <Button
+                variant="outlined"
+                startIcon={<ResetIcon />}
+                onClick={handleResetScale}
+                disabled={!hasScaleChanges}
+              >
                 重置
               </Button>
               <Button

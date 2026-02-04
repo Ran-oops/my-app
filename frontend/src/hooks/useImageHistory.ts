@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from "react";
 
 export interface ImageEditHistory {
   filename: string;
@@ -20,26 +20,29 @@ export function useImageHistory(options: ImageHistoryOptions = {}) {
   const canUndo = historyIndex > 0;
   const canRedo = historyIndex < history.length - 1;
 
-  const addEdit = useCallback((edit: Omit<ImageEditHistory, 'timestamp'>) => {
-    const newEdit: ImageEditHistory = {
-      ...edit,
-      timestamp: Date.now(),
-    };
+  const addEdit = useCallback(
+    (edit: Omit<ImageEditHistory, "timestamp">) => {
+      const newEdit: ImageEditHistory = {
+        ...edit,
+        timestamp: Date.now(),
+      };
 
-    setHistory((prev) => {
-      const newHistory = prev.slice(0, historyIndex + 1);
-      newHistory.push(newEdit);
+      setHistory((prev) => {
+        const newHistory = prev.slice(0, historyIndex + 1);
+        newHistory.push(newEdit);
 
-      if (newHistory.length > maxHistorySize) {
-        newHistory.shift();
-      }
+        if (newHistory.length > maxHistorySize) {
+          newHistory.shift();
+        }
 
-      return newHistory;
-    });
+        return newHistory;
+      });
 
-    setHistoryIndex((prev) => Math.min(prev + 1, maxHistorySize - 1));
-    currentFilenameRef.current = edit.filename;
-  }, [historyIndex, maxHistorySize]);
+      setHistoryIndex((prev) => Math.min(prev + 1, maxHistorySize - 1));
+      currentFilenameRef.current = edit.filename;
+    },
+    [historyIndex, maxHistorySize]
+  );
 
   const undo = useCallback((): ImageEditHistory | null => {
     if (!canUndo) {

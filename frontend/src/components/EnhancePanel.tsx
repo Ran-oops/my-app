@@ -1,25 +1,26 @@
-import React, { useState, useCallback } from 'react';
-import {
-  Box,
-  Paper,
-  Button,
-  Typography,
-  IconButton,
-  Stack,
-  Tabs,
-  Tab,
-  FormControlLabel,
-  Switch,
-  Slider,
-} from '@mui/material';
 import {
   AutoFixHigh as AutoEnhanceIcon,
-  CleanHands as DenoiseIcon,
   Check as CheckIcon,
   Close as CloseIcon,
+  CleanHands as DenoiseIcon,
   RotateLeft as ResetIcon,
-} from '@mui/icons-material';
-import { CircularProgress } from '@mui/material';
+} from "@mui/icons-material";
+import {
+  Box,
+  Button,
+  CircularProgress,
+  FormControlLabel,
+  IconButton,
+  Paper,
+  Slider,
+  Stack,
+  Switch,
+  Tab,
+  Tabs,
+  Typography,
+} from "@mui/material";
+import type React from "react";
+import { useCallback, useState } from "react";
 
 interface EnhancePanelProps {
   filename: string;
@@ -45,11 +46,11 @@ function TabPanel(props: TabPanelProps) {
 }
 
 const DENOISE_LABELS: Record<number, string> = {
-  1: '轻微',
-  2: '较轻',
-  3: '中等',
-  4: '较强',
-  5: '最强',
+  1: "轻微",
+  2: "较轻",
+  3: "中等",
+  4: "较强",
+  5: "最强",
 };
 
 export const EnhancePanel: React.FC<EnhancePanelProps> = ({
@@ -70,14 +71,14 @@ export const EnhancePanel: React.FC<EnhancePanelProps> = ({
   const handleApplyDenoise = useCallback(async () => {
     setIsApplying(true);
     try {
-      const { denoiseImage } = await import('../api/client');
+      const { denoiseImage } = await import("../api/client");
       const response = await denoiseImage({
         filename,
         intensity: denoiseIntensity,
       });
       onApply(response.result_filename);
     } catch (error) {
-      console.error('Failed to denoise image:', error);
+      console.error("Failed to denoise image:", error);
     } finally {
       setIsApplying(false);
     }
@@ -88,7 +89,7 @@ export const EnhancePanel: React.FC<EnhancePanelProps> = ({
 
     setIsApplying(true);
     try {
-      const { autoEnhanceImage } = await import('../api/client');
+      const { autoEnhanceImage } = await import("../api/client");
       const response = await autoEnhanceImage({
         filename,
         contrast_boost: contrastBoost,
@@ -97,7 +98,7 @@ export const EnhancePanel: React.FC<EnhancePanelProps> = ({
       });
       onApply(response.result_filename);
     } catch (error) {
-      console.error('Failed to auto-enhance image:', error);
+      console.error("Failed to auto-enhance image:", error);
     } finally {
       setIsApplying(false);
     }
@@ -114,23 +115,20 @@ export const EnhancePanel: React.FC<EnhancePanelProps> = ({
   }, []);
 
   return (
-    <Box sx={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 2 }}>
-      <Paper sx={{ p: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Box sx={{ position: "relative", display: "flex", flexDirection: "column", gap: 2 }}>
+      <Paper sx={{ p: 2, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <Stack direction="row" alignItems="center" spacing={2}>
           <AutoEnhanceIcon color="primary" />
           <Typography variant="h6">图像增强</Typography>
         </Stack>
-        <Box sx={{ display: 'flex', gap: 1 }}>
+        <Box sx={{ display: "flex", gap: 1 }}>
           <IconButton onClick={onCancel} color="error">
             <CloseIcon />
           </IconButton>
           <IconButton
             onClick={tabValue === 0 ? handleApplyDenoise : handleApplyAutoEnhance}
             color="success"
-            disabled={
-              isApplying ||
-              (tabValue === 1 && !hasAutoEnhanceOptions)
-            }
+            disabled={isApplying || (tabValue === 1 && !hasAutoEnhanceOptions)}
           >
             {isApplying ? <CircularProgress size={20} /> : <CheckIcon />}
           </IconButton>
@@ -143,25 +141,36 @@ export const EnhancePanel: React.FC<EnhancePanelProps> = ({
           src={imageUrl}
           alt="Enhance preview"
           sx={{
-            width: '100%',
+            width: "100%",
             maxWidth: 600,
             maxHeight: 400,
-            objectFit: 'contain',
-            display: 'block',
-            margin: '0 auto',
+            objectFit: "contain",
+            display: "block",
+            margin: "0 auto",
             borderRadius: 1,
           }}
         />
 
-        <Tabs value={tabValue} onChange={(_, v) => setTabValue(v)} sx={{ mt: 3, borderBottom: 1, borderColor: 'divider' }}>
-          <Tab label="降噪" {...{ icon: <DenoiseIcon />, iconPosition: 'start' }} />
-          <Tab label="自动增强" {...{ icon: <AutoEnhanceIcon />, iconPosition: 'start' }} />
+        <Tabs
+          value={tabValue}
+          onChange={(_, v) => setTabValue(v)}
+          sx={{ mt: 3, borderBottom: 1, borderColor: "divider" }}
+        >
+          <Tab label="降噪" {...{ icon: <DenoiseIcon />, iconPosition: "start" }} />
+          <Tab label="自动增强" {...{ icon: <AutoEnhanceIcon />, iconPosition: "start" }} />
         </Tabs>
 
         <TabPanel value={tabValue} index={0}>
           <Stack spacing={3}>
             <Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  mb: 1,
+                }}
+              >
                 <Typography variant="body2" fontWeight="medium">
                   降噪强度
                 </Typography>
@@ -175,13 +184,21 @@ export const EnhancePanel: React.FC<EnhancePanelProps> = ({
                 step={1}
                 min={1}
                 max={5}
-                marks={Object.entries(DENOISE_LABELS).map(([value, label]) => ({ value: parseInt(value, 10), label }))}
+                marks={Object.entries(DENOISE_LABELS).map(([value, label]) => ({
+                  value: parseInt(value, 10),
+                  label,
+                }))}
                 valueLabelDisplay="off"
               />
             </Box>
 
-            <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2 }}>
-              <Button variant="outlined" startIcon={<ResetIcon />} onClick={handleResetDenoise} disabled={denoiseIntensity === 3}>
+            <Box sx={{ display: "flex", justifyContent: "center", gap: 2 }}>
+              <Button
+                variant="outlined"
+                startIcon={<ResetIcon />}
+                onClick={handleResetDenoise}
+                disabled={denoiseIntensity === 3}
+              >
                 重置
               </Button>
               <Button
@@ -203,9 +220,19 @@ export const EnhancePanel: React.FC<EnhancePanelProps> = ({
             </Typography>
 
             {[
-              { key: 'contrast', label: '对比度增强', checked: contrastBoost, onChange: setContrastBoost },
-              { key: 'color', label: '色彩增强', checked: colorEnhance, onChange: setColorEnhance },
-              { key: 'sharpness', label: '锐度增强', checked: sharpnessEnhance, onChange: setSharpnessEnhance },
+              {
+                key: "contrast",
+                label: "对比度增强",
+                checked: contrastBoost,
+                onChange: setContrastBoost,
+              },
+              { key: "color", label: "色彩增强", checked: colorEnhance, onChange: setColorEnhance },
+              {
+                key: "sharpness",
+                label: "锐度增强",
+                checked: sharpnessEnhance,
+                onChange: setSharpnessEnhance,
+              },
             ].map((option) => (
               <FormControlLabel
                 key={option.key}
@@ -226,7 +253,7 @@ export const EnhancePanel: React.FC<EnhancePanelProps> = ({
               </Typography>
             )}
 
-            <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2, mt: 2 }}>
+            <Box sx={{ display: "flex", justifyContent: "center", gap: 2, mt: 2 }}>
               <Button variant="outlined" startIcon={<ResetIcon />} onClick={handleResetAutoEnhance}>
                 重置
               </Button>

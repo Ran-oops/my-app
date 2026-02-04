@@ -1,23 +1,24 @@
-import React, { useState, useCallback } from 'react';
 import {
-  Box,
-  Paper,
-  Slider,
-  Typography,
-  Button,
-  IconButton,
-  Stack,
-  Tabs,
-  Tab,
-} from '@mui/material';
-import {
-  AutoFixHigh as SharpenIcon,
   BlurOn as BlurIcon,
   Check as CheckIcon,
   Close as CloseIcon,
   RotateLeft as ResetIcon,
-} from '@mui/icons-material';
-import { CircularProgress } from '@mui/material';
+  AutoFixHigh as SharpenIcon,
+} from "@mui/icons-material";
+import {
+  Box,
+  Button,
+  CircularProgress,
+  IconButton,
+  Paper,
+  Slider,
+  Stack,
+  Tab,
+  Tabs,
+  Typography,
+} from "@mui/material";
+import type React from "react";
+import { useCallback, useState } from "react";
 
 interface SharpBlurPanelProps {
   filename: string;
@@ -43,22 +44,22 @@ function TabPanel(props: TabPanelProps) {
 }
 
 const SHARPNESS_LABELS = {
-  0: '无',
-  0.5: '轻微',
-  1.0: '原始',
-  1.5: '中等',
-  2.0: '较强',
-  3.0: '最强',
+  0: "无",
+  0.5: "轻微",
+  1.0: "原始",
+  1.5: "中等",
+  2.0: "较强",
+  3.0: "最强",
 };
 
 const BLUR_LABELS = {
-  0: '无',
-  0.5: '轻微',
-  1.0: '轻微',
-  2.0: '中等',
-  4.0: '较强',
-  6.0: '强',
-  10: '最强',
+  0: "无",
+  0.5: "轻微",
+  1.0: "轻微",
+  2.0: "中等",
+  4.0: "较强",
+  6.0: "强",
+  10: "最强",
 };
 
 export const SharpBlurPanel: React.FC<SharpBlurPanelProps> = ({
@@ -80,14 +81,14 @@ export const SharpBlurPanel: React.FC<SharpBlurPanelProps> = ({
 
     setIsApplying(true);
     try {
-      const { sharpenImage } = await import('../api/client');
+      const { sharpenImage } = await import("../api/client");
       const response = await sharpenImage({
         filename,
         sharpness,
       });
       onApply(response.result_filename);
     } catch (error) {
-      console.error('Failed to sharpen image:', error);
+      console.error("Failed to sharpen image:", error);
     } finally {
       setIsApplying(false);
     }
@@ -98,14 +99,14 @@ export const SharpBlurPanel: React.FC<SharpBlurPanelProps> = ({
 
     setIsApplying(true);
     try {
-      const { blurImage } = await import('../api/client');
+      const { blurImage } = await import("../api/client");
       const response = await blurImage({
         filename,
         blur_amount: blurAmount,
       });
       onApply(response.result_filename);
     } catch (error) {
-      console.error('Failed to blur image:', error);
+      console.error("Failed to blur image:", error);
     } finally {
       setIsApplying(false);
     }
@@ -120,13 +121,13 @@ export const SharpBlurPanel: React.FC<SharpBlurPanelProps> = ({
   }, []);
 
   return (
-    <Box sx={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 2 }}>
-      <Paper sx={{ p: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Box sx={{ position: "relative", display: "flex", flexDirection: "column", gap: 2 }}>
+      <Paper sx={{ p: 2, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <Stack direction="row" alignItems="center" spacing={2}>
           <SharpenIcon color="primary" />
           <Typography variant="h6">锐化和模糊</Typography>
         </Stack>
-        <Box sx={{ display: 'flex', gap: 1 }}>
+        <Box sx={{ display: "flex", gap: 1 }}>
           <IconButton onClick={onCancel} color="error">
             <CloseIcon />
           </IconButton>
@@ -150,27 +151,38 @@ export const SharpBlurPanel: React.FC<SharpBlurPanelProps> = ({
           src={imageUrl}
           alt="Sharpen/Blur preview"
           sx={{
-            width: '100%',
+            width: "100%",
             maxWidth: 600,
             maxHeight: 400,
-            objectFit: 'contain',
-            display: 'block',
-            margin: '0 auto',
+            objectFit: "contain",
+            display: "block",
+            margin: "0 auto",
             borderRadius: 1,
-            filter: tabValue === 1 ? `blur(${blurAmount}px)` : 'none',
-            transition: 'filter 0.1s ease-out',
+            filter: tabValue === 1 ? `blur(${blurAmount}px)` : "none",
+            transition: "filter 0.1s ease-out",
           }}
         />
 
-        <Tabs value={tabValue} onChange={(_, v) => setTabValue(v)} sx={{ mt: 3, borderBottom: 1, borderColor: 'divider' }}>
-          <Tab label="锐化" {...{ icon: <SharpenIcon />, iconPosition: 'start' }} />
-          <Tab label="模糊" {...{ icon: <BlurIcon />, iconPosition: 'start' }} />
+        <Tabs
+          value={tabValue}
+          onChange={(_, v) => setTabValue(v)}
+          sx={{ mt: 3, borderBottom: 1, borderColor: "divider" }}
+        >
+          <Tab label="锐化" {...{ icon: <SharpenIcon />, iconPosition: "start" }} />
+          <Tab label="模糊" {...{ icon: <BlurIcon />, iconPosition: "start" }} />
         </Tabs>
 
         <TabPanel value={tabValue} index={0}>
           <Stack spacing={3}>
             <Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  mb: 1,
+                }}
+              >
                 <Typography variant="body2" fontWeight="medium">
                   锐化强度
                 </Typography>
@@ -184,13 +196,21 @@ export const SharpBlurPanel: React.FC<SharpBlurPanelProps> = ({
                 step={0.1}
                 min={0}
                 max={3}
-                marks={Object.entries(SHARPNESS_LABELS).map(([value, label]) => ({ value: parseFloat(value), label }))}
+                marks={Object.entries(SHARPNESS_LABELS).map(([value, label]) => ({
+                  value: parseFloat(value),
+                  label,
+                }))}
                 valueLabelDisplay="off"
               />
             </Box>
 
-            <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2 }}>
-              <Button variant="outlined" startIcon={<ResetIcon />} onClick={handleResetSharpen} disabled={!hasSharpenChanges}>
+            <Box sx={{ display: "flex", justifyContent: "center", gap: 2 }}>
+              <Button
+                variant="outlined"
+                startIcon={<ResetIcon />}
+                onClick={handleResetSharpen}
+                disabled={!hasSharpenChanges}
+              >
                 重置
               </Button>
               <Button
@@ -208,7 +228,14 @@ export const SharpBlurPanel: React.FC<SharpBlurPanelProps> = ({
         <TabPanel value={tabValue} index={1}>
           <Stack spacing={3}>
             <Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  mb: 1,
+                }}
+              >
                 <Typography variant="body2" fontWeight="medium">
                   模糊强度
                 </Typography>
@@ -222,13 +249,21 @@ export const SharpBlurPanel: React.FC<SharpBlurPanelProps> = ({
                 step={0.5}
                 min={0}
                 max={10}
-                marks={Object.entries(BLUR_LABELS).map(([value, label]) => ({ value: parseFloat(value), label }))}
+                marks={Object.entries(BLUR_LABELS).map(([value, label]) => ({
+                  value: parseFloat(value),
+                  label,
+                }))}
                 valueLabelDisplay="off"
               />
             </Box>
 
-            <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2 }}>
-              <Button variant="outlined" startIcon={<ResetIcon />} onClick={handleResetBlur} disabled={!hasBlurChanges}>
+            <Box sx={{ display: "flex", justifyContent: "center", gap: 2 }}>
+              <Button
+                variant="outlined"
+                startIcon={<ResetIcon />}
+                onClick={handleResetBlur}
+                disabled={!hasBlurChanges}
+              >
                 重置
               </Button>
               <Button

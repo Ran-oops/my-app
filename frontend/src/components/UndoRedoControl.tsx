@@ -1,20 +1,12 @@
-import React from 'react';
 import {
-  IconButton,
-  Tooltip,
-  Box,
-  Menu,
-  MenuItem,
-  Typography,
-  Chip,
-} from '@mui/material';
-import {
-  Undo as UndoIcon,
-  Redo as RedoIcon,
-  History as HistoryIcon,
   DeleteSweep as ClearHistoryIcon,
-} from '@mui/icons-material';
-import { ImageEditHistory } from '../hooks/useImageHistory';
+  History as HistoryIcon,
+  Redo as RedoIcon,
+  Undo as UndoIcon,
+} from "@mui/icons-material";
+import { Box, Chip, IconButton, Menu, MenuItem, Tooltip, Typography } from "@mui/material";
+import React from "react";
+import type { ImageEditHistory } from "../hooks/useImageHistory";
 
 interface UndoRedoControlProps {
   canUndo: boolean;
@@ -60,42 +52,42 @@ export const UndoRedoControl: React.FC<UndoRedoControlProps> = ({
 
   const formatOperationName = (operation: string) => {
     const operationNames: Record<string, string> = {
-      uploaded: '上传',
-      cropped: '裁剪',
-      rotated: '旋转',
-      flipped: '翻转',
-      adjusted: '调整'
+      uploaded: "上传",
+      cropped: "裁剪",
+      rotated: "旋转",
+      flipped: "翻转",
+      adjusted: "调整",
     };
 
-    if (operation.startsWith('rotated')) {
-      const match = operation.match(/rotated_.*?_(\-?\d+)deg/);
+    if (operation.startsWith("rotated")) {
+      const match = operation.match(/rotated_.*?_(-?\d+)deg/);
       if (match) {
         return `旋转 ${match[1]}°`;
       }
     }
 
-    if (operation.startsWith('adjusted')) {
-      return '调整'
+    if (operation.startsWith("adjusted")) {
+      return "调整";
     }
 
-    if (operation.startsWith('resized')) {
+    if (operation.startsWith("resized")) {
       const match = operation.match(/resized_.*?_(\d+)x(\d+)/);
       if (match) {
         return `调整尺寸 ${match[1]}x${match[2]}`;
       }
     }
 
-    if (operation.startsWith('scaled')) {
+    if (operation.startsWith("scaled")) {
       const match = operation.match(/scaled_.*?_(\d+)perc/);
       if (match) {
         return `缩放 ${match[1]}%`;
       }
     }
 
-    if (operation.startsWith('flipped')) {
+    if (operation.startsWith("flipped")) {
       const match = operation.match(/flipped_(horizontal|vertical)/);
       if (match) {
-        return match[1] === 'horizontal' ? '水平翻转' : '垂直翻转';
+        return match[1] === "horizontal" ? "水平翻转" : "垂直翻转";
       }
     }
 
@@ -108,7 +100,7 @@ export const UndoRedoControl: React.FC<UndoRedoControlProps> = ({
     const diffMs = now.getTime() - date.getTime();
     const diffMins = Math.floor(diffMs / 60000);
 
-    if (diffMins < 1) return '刚刚';
+    if (diffMins < 1) return "刚刚";
     if (diffMins < 60) return `${diffMins}分钟前`;
 
     const diffHours = Math.floor(diffMins / 60);
@@ -122,7 +114,7 @@ export const UndoRedoControl: React.FC<UndoRedoControlProps> = ({
 
   return (
     <>
-      <Box sx={{ display: 'flex', gap: 0.5 }}>
+      <Box sx={{ display: "flex", gap: 0.5 }}>
         <Tooltip title="撤销 (Ctrl+Z)">
           <span>
             <IconButton onClick={onUndo} disabled={!canUndo} color="primary">
@@ -141,7 +133,10 @@ export const UndoRedoControl: React.FC<UndoRedoControlProps> = ({
 
         <Tooltip title={`历史记录 (${visibleHistory.length}项)`}>
           <span>
-            <IconButton onClick={handleMenuClick} color={history.length > 0 ? 'primary' : 'default'}>
+            <IconButton
+              onClick={handleMenuClick}
+              color={history.length > 0 ? "primary" : "default"}
+            >
               <HistoryIcon />
             </IconButton>
           </span>
@@ -153,12 +148,12 @@ export const UndoRedoControl: React.FC<UndoRedoControlProps> = ({
         open={menuOpen}
         onClose={handleMenuClose}
         anchorOrigin={{
-          vertical: 'bottom',
-          horizontal: 'right',
+          vertical: "bottom",
+          horizontal: "right",
         }}
         transformOrigin={{
-          vertical: 'top',
-          horizontal: 'right',
+          vertical: "top",
+          horizontal: "right",
         }}
         PaperProps={{
           sx: {
@@ -177,12 +172,12 @@ export const UndoRedoControl: React.FC<UndoRedoControlProps> = ({
           <>
             {visibleHistory.map((item, index) => (
               <MenuItem
-                key={index}
+                key={`${item.operation}-${item.timestamp}`}
                 onClick={() => handleJumpToHistory(index)}
                 selected={index === historyIndex}
-                sx={{ display: 'flex', justifyContent: 'space-between' }}
+                sx={{ display: "flex", justifyContent: "space-between" }}
               >
-                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+                <Box sx={{ display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
                   <Typography variant="body2">{formatOperationName(item.operation)}</Typography>
                   <Typography variant="caption" color="text.secondary">
                     {formatTime(item.timestamp)}
@@ -199,8 +194,11 @@ export const UndoRedoControl: React.FC<UndoRedoControlProps> = ({
                 )}
               </MenuItem>
             ))}
-            <MenuItem onClick={handleClearHistory} sx={{ mt: 1, borderTop: 1, borderColor: 'divider' }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: '100%' }}>
+            <MenuItem
+              onClick={handleClearHistory}
+              sx={{ mt: 1, borderTop: 1, borderColor: "divider" }}
+            >
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1, width: "100%" }}>
                 <ClearHistoryIcon fontSize="small" color="error" />
                 <Typography variant="body2" color="error">
                   清除历史

@@ -1,32 +1,26 @@
-import React, { useState } from 'react';
+import { AutoFixHigh, CheckCircle, Download, Speed, Tune } from "@mui/icons-material";
 import {
+  Alert,
   Box,
+  Button,
   Card,
   CardContent,
-  Typography,
-  Slider,
-  Button,
-  CircularProgress,
-  Alert,
-  Snackbar,
   Chip,
+  CircularProgress,
   Divider,
   Fade,
-} from '@mui/material';
-import { 
-  AutoFixHigh, 
-  Download,
-  CheckCircle,
-  Error,
-  Speed,
-  Tune
-} from '@mui/icons-material';
-import { ImageUpload } from './ImageUpload';
-import { StyleSelector } from './StyleSelector';
-import { ImageComparison } from './ImageComparison';
-import { useStyleTransfer } from '../hooks/useStyleTransfer';
-import { Style } from '../types';
-import { motion, AnimatePresence } from 'framer-motion';
+  Slider,
+  Snackbar,
+  Typography,
+} from "@mui/material";
+import { AnimatePresence, motion } from "framer-motion";
+import type React from "react";
+import { useState } from "react";
+import { useStyleTransfer } from "../hooks/useStyleTransfer";
+import type { Style } from "../types";
+import { ImageComparison } from "./ImageComparison";
+import { ImageUpload } from "./ImageUpload";
+import { StyleSelector } from "./StyleSelector";
 
 export const ImageStyleTransfer: React.FC = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -35,16 +29,10 @@ export const ImageStyleTransfer: React.FC = () => {
   const [guidanceScale, setGuidanceScale] = useState<number>(7.5);
   const [steps, setSteps] = useState<number>(50);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
-  const [snackbarMessage, setSnackbarMessage] = useState('');
-  const [snackbarSeverity, setSnackbarSeverity] = useState<'success' | 'error'>('success');
+  const [snackbarMessage, setSnackbarMessage] = useState("");
+  const [snackbarSeverity, setSnackbarSeverity] = useState<"success" | "error">("success");
 
-  const {
-    mutate: transferStyle,
-    data: result,
-    isPending,
-    isError,
-    error,
-  } = useStyleTransfer();
+  const { mutate: transferStyle, data: result, isPending, isError, error } = useStyleTransfer();
 
   const handleFileSelect = (file: File) => {
     setSelectedFile(file);
@@ -56,8 +44,8 @@ export const ImageStyleTransfer: React.FC = () => {
 
   const handleProcess = () => {
     if (!selectedFile || !selectedStyle) {
-      setSnackbarMessage('Please select both an image and a style');
-      setSnackbarSeverity('error');
+      setSnackbarMessage("Please select both an image and a style");
+      setSnackbarSeverity("error");
       setSnackbarOpen(true);
       return;
     }
@@ -73,7 +61,7 @@ export const ImageStyleTransfer: React.FC = () => {
 
   const handleDownload = () => {
     if (result?.output) {
-      const link = document.createElement('a');
+      const link = document.createElement("a");
       link.href = `http://localhost:8000/outputs/${result.output}`;
       link.download = `styled-${result.output}`;
       document.body.appendChild(link);
@@ -87,35 +75,30 @@ export const ImageStyleTransfer: React.FC = () => {
   };
 
   return (
-    <Card 
+    <Card
       elevation={0}
-      sx={{ 
-        maxWidth: 1200, 
-        mx: 'auto',
-        bgcolor: 'rgba(255,255,255,0.8)',
-        backdropFilter: 'blur(20px)',
+      sx={{
+        maxWidth: 1200,
+        mx: "auto",
+        bgcolor: "rgba(255,255,255,0.8)",
+        backdropFilter: "blur(20px)",
         borderRadius: 4,
       }}
     >
       <CardContent sx={{ p: { xs: 3, md: 5 } }}>
-        <Box 
-          display="flex" 
-          alignItems="center" 
-          gap={2} 
-          mb={4}
-        >
-          <Box 
+        <Box display="flex" alignItems="center" gap={2} mb={4}>
+          <Box
             sx={{
               width: 48,
               height: 48,
               borderRadius: 2,
-              background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
+              background: "linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
             }}
           >
-            <AutoFixHigh sx={{ color: 'white', fontSize: 28 }} />
+            <AutoFixHigh sx={{ color: "white", fontSize: 28 }} />
           </Box>
           <Box>
             <Typography variant="h5" fontWeight={700} color="text.primary">
@@ -132,9 +115,9 @@ export const ImageStyleTransfer: React.FC = () => {
           <Typography variant="h6" fontWeight={600}>
             1. Upload Image
           </Typography>
-          <Chip 
-            label={selectedFile ? '✓ Ready' : 'Required'} 
-            color={selectedFile ? 'success' : 'default'}
+          <Chip
+            label={selectedFile ? "✓ Ready" : "Required"}
+            color={selectedFile ? "success" : "default"}
             size="small"
           />
         </Box>
@@ -145,13 +128,13 @@ export const ImageStyleTransfer: React.FC = () => {
           <Typography variant="h6" fontWeight={600}>
             2. Select Style
           </Typography>
-          <Chip 
-            label={selectedStyle ? '✓ Ready' : 'Required'} 
-            color={selectedStyle ? 'success' : 'default'}
+          <Chip
+            label={selectedStyle ? "✓ Ready" : "Required"}
+            color={selectedStyle ? "success" : "default"}
             size="small"
           />
         </Box>
-        <StyleSelector onSelectStyle={handleStyleSelect} selectedStyle={selectedStyle?.id || ''} />
+        <StyleSelector onSelectStyle={handleStyleSelect} selectedStyle={selectedStyle?.id || ""} />
 
         {/* Parameters */}
         <Divider sx={{ my: 3 }} />
@@ -162,9 +145,21 @@ export const ImageStyleTransfer: React.FC = () => {
           </Typography>
           <Chip label="Optional" size="small" variant="outlined" />
         </Box>
-        <Box sx={{ bgcolor: 'grey.50', borderRadius: 3, p: 3 }}>
-          <Box component={motion.div} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-            <Typography variant="subtitle2" fontWeight={600} gutterBottom display="flex" alignItems="center" justifyContent="space-between">
+        <Box sx={{ bgcolor: "grey.50", borderRadius: 3, p: 3 }}>
+          <Box
+            component={motion.div}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+          >
+            <Typography
+              variant="subtitle2"
+              fontWeight={600}
+              gutterBottom
+              display="flex"
+              alignItems="center"
+              justifyContent="space-between"
+            >
               <Box display="flex" alignItems="center" gap={1}>
                 <Speed fontSize="small" />
                 Strength: {strength.toFixed(2)}
@@ -184,8 +179,19 @@ export const ImageStyleTransfer: React.FC = () => {
             />
           </Box>
 
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-            <Typography variant="subtitle2" fontWeight={600} gutterBottom display="flex" alignItems="center" justifyContent="space-between">
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+          >
+            <Typography
+              variant="subtitle2"
+              fontWeight={600}
+              gutterBottom
+              display="flex"
+              alignItems="center"
+              justifyContent="space-between"
+            >
               <Box display="flex" alignItems="center" gap={1}>
                 <Tune fontSize="small" />
                 Guidance Scale: {guidanceScale.toFixed(1)}
@@ -205,8 +211,19 @@ export const ImageStyleTransfer: React.FC = () => {
             />
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
-            <Typography variant="subtitle2" fontWeight={600} gutterBottom display="flex" alignItems="center" justifyContent="space-between">
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+          >
+            <Typography
+              variant="subtitle2"
+              fontWeight={600}
+              gutterBottom
+              display="flex"
+              alignItems="center"
+              justifyContent="space-between"
+            >
               <Box display="flex" alignItems="center" gap={1}>
                 <Tune fontSize="small" />
                 Steps: {steps}
@@ -235,20 +252,31 @@ export const ImageStyleTransfer: React.FC = () => {
             onClick={handleProcess}
             disabled={isPending || !selectedFile || !selectedStyle}
             startIcon={isPending ? <CircularProgress size={20} /> : <AutoFixHigh />}
-            sx={{ px: 4, py: 1.5, fontSize: '1.1rem', minWidth: 200 }}
+            sx={{ px: 4, py: 1.5, fontSize: "1.1rem", minWidth: 200 }}
           >
-            {isPending ? 'Processing...' : 'Apply Style'}
+            {isPending ? "Processing..." : "Apply Style"}
           </Button>
-          
+
           <AnimatePresence>
             {result && (
-              <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }}>
+              <motion.div
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.8 }}
+              >
                 <Button
                   variant="outlined"
                   size="large"
                   onClick={handleDownload}
                   startIcon={<Download />}
-                  sx={{ px: 4, py: 1.5, fontSize: '1.1rem', minWidth: 200, borderColor: 'success.main', color: 'success.main' }}
+                  sx={{
+                    px: 4,
+                    py: 1.5,
+                    fontSize: "1.1rem",
+                    minWidth: 200,
+                    borderColor: "success.main",
+                    color: "success.main",
+                  }}
                 >
                   Download Result
                 </Button>
@@ -261,8 +289,8 @@ export const ImageStyleTransfer: React.FC = () => {
         <AnimatePresence>
           {isError && (
             <Fade in timeout={500}>
-              <Alert severity="error" icon={<Error />} sx={{ borderRadius: 2, mt: 3 }}>
-                {error instanceof Error ? error.message : 'An error occurred during processing'}
+              <Alert severity="error" sx={{ borderRadius: 2, mt: 3 }}>
+                {error instanceof Error ? error.message : "An error occurred during processing"}
               </Alert>
             </Fade>
           )}
@@ -271,7 +299,11 @@ export const ImageStyleTransfer: React.FC = () => {
         {/* Results */}
         <AnimatePresence>
           {result && (
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+            >
               <Divider sx={{ my: 3 }} />
               <Box mb={2} display="flex" alignItems="center" gap={1}>
                 <CheckCircle color="success" />
@@ -280,8 +312,8 @@ export const ImageStyleTransfer: React.FC = () => {
                 </Typography>
                 <Chip label="Completed" color="success" size="small" />
               </Box>
-              <ImageComparison 
-                originalImage={selectedFile ? URL.createObjectURL(selectedFile) : ''} 
+              <ImageComparison
+                originalImage={selectedFile ? URL.createObjectURL(selectedFile) : ""}
                 styledImage={`http://localhost:8000/outputs/${result.output}`}
                 processingTime={result.processing_time}
               />
@@ -294,9 +326,13 @@ export const ImageStyleTransfer: React.FC = () => {
         open={snackbarOpen}
         autoHideDuration={6000}
         onClose={handleCloseSnackbar}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
       >
-        <Alert onClose={handleCloseSnackbar} severity={snackbarSeverity} sx={{ width: '100%', borderRadius: 2 }}>
+        <Alert
+          onClose={handleCloseSnackbar}
+          severity={snackbarSeverity}
+          sx={{ width: "100%", borderRadius: 2 }}
+        >
           {snackbarMessage}
         </Alert>
       </Snackbar>

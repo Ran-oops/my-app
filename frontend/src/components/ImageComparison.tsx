@@ -1,13 +1,9 @@
-import React, { useState } from 'react';
-import { Box, Typography, Paper, IconButton, Tooltip } from '@mui/material';
-import { motion } from 'framer-motion';
-import { 
-  Download, 
-  ZoomIn, 
-  ZoomOut,
-  CompareArrows 
-} from '@mui/icons-material';
-import { useInView } from 'react-intersection-observer';
+import { CompareArrows, Download, ZoomIn, ZoomOut } from "@mui/icons-material";
+import { Box, IconButton, Paper, Tooltip, Typography } from "@mui/material";
+import { motion } from "framer-motion";
+import type React from "react";
+import { useState } from "react";
+import { useInView } from "react-intersection-observer";
 
 interface ImageComparisonProps {
   originalImage: string;
@@ -20,10 +16,10 @@ const comparisonVariants = {
   visible: { opacity: 1, scale: 1 },
 };
 
-export const ImageComparison: React.FC<ImageComparisonProps> = ({ 
-  originalImage, 
+export const ImageComparison: React.FC<ImageComparisonProps> = ({
+  originalImage,
   styledImage,
-  processingTime 
+  processingTime,
 }) => {
   const [ref, inView] = useInView({ triggerOnce: true, threshold: 0.2 });
   const [zoom, setZoom] = useState(1);
@@ -36,10 +32,18 @@ export const ImageComparison: React.FC<ImageComparisonProps> = ({
     setSliderPosition(Math.max(0, Math.min(100, percentage)));
   };
 
+  const handleMouseDown = () => {
+    document.body.style.userSelect = "none";
+  };
+
+  const handleMouseUp = () => {
+    document.body.style.userSelect = "";
+  };
+
   const handleDownload = () => {
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = styledImage;
-    link.download = 'styled-image.png';
+    link.download = "styled-image.png";
     link.click();
   };
 
@@ -51,12 +55,12 @@ export const ImageComparison: React.FC<ImageComparisonProps> = ({
       variants={comparisonVariants}
       transition={{ duration: 0.5 }}
     >
-      <Paper 
+      <Paper
         elevation={3}
-        sx={{ 
+        sx={{
           p: 3,
           borderRadius: 3,
-          overflow: 'hidden',
+          overflow: "hidden",
         }}
       >
         <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
@@ -65,8 +69,8 @@ export const ImageComparison: React.FC<ImageComparisonProps> = ({
           </Typography>
           <Box display="flex" gap={1}>
             <Tooltip title="Zoom In">
-              <IconButton 
-                size="small" 
+              <IconButton
+                size="small"
                 onClick={() => setZoom(Math.min(zoom + 0.25, 3))}
                 disabled={zoom >= 3}
               >
@@ -74,7 +78,7 @@ export const ImageComparison: React.FC<ImageComparisonProps> = ({
               </IconButton>
             </Tooltip>
             <Tooltip title="Zoom Out">
-              <IconButton 
+              <IconButton
                 size="small"
                 onClick={() => setZoom(Math.max(zoom - 0.25, 0.5))}
                 disabled={zoom <= 0.5}
@@ -83,11 +87,7 @@ export const ImageComparison: React.FC<ImageComparisonProps> = ({
               </IconButton>
             </Tooltip>
             <Tooltip title="Download Result">
-              <IconButton 
-                size="small" 
-                color="primary"
-                onClick={handleDownload}
-              >
+              <IconButton size="small" color="primary" onClick={handleDownload}>
                 <Download fontSize="small" />
               </IconButton>
             </Tooltip>
@@ -95,9 +95,9 @@ export const ImageComparison: React.FC<ImageComparisonProps> = ({
         </Box>
 
         {processingTime && (
-          <Typography 
-            variant="caption" 
-            color="primary.main" 
+          <Typography
+            variant="caption"
+            color="primary.main"
             mb={2}
             display="block"
             fontWeight={600}
@@ -106,20 +106,20 @@ export const ImageComparison: React.FC<ImageComparisonProps> = ({
           </Typography>
         )}
 
-        <Box 
+        <Box
           sx={{
-            position: 'relative',
-            width: '100%',
+            position: "relative",
+            width: "100%",
             height: 400,
             borderRadius: 2,
-            overflow: 'hidden',
-            border: '1px solid',
-            borderColor: 'divider',
-            cursor: 'col-resize',
+            overflow: "hidden",
+            border: "1px solid",
+            borderColor: "divider",
+            cursor: "col-resize",
           }}
           onMouseMove={handleSliderMove}
-          onMouseDown={() => document.body.style.userSelect = 'none'}
-          onMouseUp={() => document.body.style.userSelect = ''}
+          onMouseDown={handleMouseDown}
+          onMouseUp={handleMouseUp}
         >
           {/* Original Image */}
           <Box
@@ -127,25 +127,25 @@ export const ImageComparison: React.FC<ImageComparisonProps> = ({
             src={originalImage}
             alt="Original"
             sx={{
-              position: 'absolute',
+              position: "absolute",
               inset: 0,
-              width: '100%',
-              height: '100%',
-              objectFit: 'contain',
+              width: "100%",
+              height: "100%",
+              objectFit: "contain",
             }}
           />
 
           {/* Styled Image (clipped) */}
           <Box
             sx={{
-              position: 'absolute',
+              position: "absolute",
               top: 0,
               left: 0,
               width: `${sliderPosition}%`,
-              height: '100%',
-              overflow: 'hidden',
-              borderRight: '3px solid white',
-              boxShadow: '2px 0 10px rgba(0,0,0,0.3)',
+              height: "100%",
+              overflow: "hidden",
+              borderRight: "3px solid white",
+              boxShadow: "2px 0 10px rgba(0,0,0,0.3)",
             }}
           >
             <Box
@@ -153,9 +153,9 @@ export const ImageComparison: React.FC<ImageComparisonProps> = ({
               src={styledImage}
               alt="Styled"
               sx={{
-                width: '100%',
-                height: '100%',
-                objectFit: 'contain',
+                width: "100%",
+                height: "100%",
+                objectFit: "contain",
               }}
             />
           </Box>
@@ -163,27 +163,27 @@ export const ImageComparison: React.FC<ImageComparisonProps> = ({
           {/* Slider Handle */}
           <Box
             sx={{
-              position: 'absolute',
-              top: '50%',
+              position: "absolute",
+              top: "50%",
               left: `${sliderPosition}%`,
-              transform: 'translate(-50%, -50%)',
+              transform: "translate(-50%, -50%)",
               width: 40,
               height: 40,
-              borderRadius: '50%',
-              bgcolor: 'primary.main',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 2px 10px rgba(0,0,0,0.3)',
-              cursor: 'col-resize',
+              borderRadius: "50%",
+              bgcolor: "primary.main",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              boxShadow: "0 2px 10px rgba(0,0,0,0.3)",
+              cursor: "col-resize",
               zIndex: 10,
             }}
           >
-            <CompareArrows 
-              sx={{ 
-                color: 'white',
-                transform: 'rotate(90deg)'
-              }} 
+            <CompareArrows
+              sx={{
+                color: "white",
+                transform: "rotate(90deg)",
+              }}
             />
           </Box>
 
@@ -219,9 +219,9 @@ export const ImageComparison: React.FC<ImageComparisonProps> = ({
         </Box>
 
         {/* Instructions */}
-        <Typography 
-          variant="caption" 
-          color="text.secondary" 
+        <Typography
+          variant="caption"
+          color="text.secondary"
           display="block"
           mt={2}
           textAlign="center"
