@@ -79,3 +79,15 @@ export interface FlipRequest {
   filename: string
   axis: 'horizontal' | 'vertical'
 }
+
+export interface ResizeRequest {
+  filename: string
+  width: number
+  height: number
+  maintain_aspect_ratio: boolean
+}
+
+export interface ScaleRequest {
+  filename: string
+  scale: number
+}

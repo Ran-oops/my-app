@@ -63,6 +63,30 @@ class AdjustRequest(BaseModel):
     )
 
 
+class ResizeRequest(BaseModel):
+    """Image resize request model."""
+
+    filename: str = Field(..., description="Filename of the image to resize")
+    width: int = Field(..., gt=0, le=10000, description="Target width in pixels")
+    height: int = Field(..., gt=0, le=10000, description="Target height in pixels")
+    maintain_aspect_ratio: bool = Field(
+        default=True,
+        description="Whether to maintain aspect ratio (width/height will be used as maximum bounds)",
+    )
+
+
+class ScaleRequest(BaseModel):
+    """Image scale request model."""
+
+    filename: str = Field(..., description="Filename of the image to scale")
+    scale: float = Field(
+        default=1.0,
+        gt=0.0,
+        le=4.0,
+        description="Scale factor (1.0 = original size, 2.0 = double size, 0.5 = half size)",
+    )
+
+
 class ImageEditResponse(BaseModel):
     """Image edit operation response model."""
 
@@ -336,4 +360,112 @@ async def adjust_image(
     except Exception as e:
         if not isinstance(e, HTTPException):
             raise HTTPException(status_code=500, detail=f"Adjust operation failed: {e}")
+        raise
+
+
+@router.post(
+    "/resize",
+    response_model=ImageEditResponse,
+    summary="Resize image to specified dimensions",
+    description="Resize an image to specific width and height. Optionally maintain aspect ratio.",
+    operation_id="resize_image",
+    tags=["Image Editing"],
+)
+async def resize_image(
+    request: ResizeRequest,
+    settings: Settings = Depends(get_settings),
+) -> ImageEditResponse:
+    """Resize an image to the specified dimensions."""
+    start_time = time.time()
+
+    try:
+        image_path = validate_image_exists(request.filename, settings)
+
+        with Image.open(image_path) as img:
+            original_width, original_height = img.size
+
+            if request.maintain_aspect_ratio:
+                width_ratio = request.width / original_width
+                height_ratio = request.height / original_height
+                scale_factor = min(width_ratio, height_ratio)
+                new_width = int(original_width * scale_factor)
+                new_height = int(original_height * scale_factor)
+            else:
+                new_width = request.width
+                new_height = request.height
+
+            resized = img.resize((new_width, new_height), Image.Resampling.LANCZOS)
+
+        Path(settings.output_dir).mkdir(parents=True, exist_ok=True)
+        timestamp = int(time.time())
+        result_filename = (
+            f"resized_{Path(request.filename).stem}_{new_width}x{new_height}_{timestamp}.jpg"
+        )
+        result_path = Path(settings.output_dir) / result_filename
+
+        resized.save(result_path, quality=95)
+
+        processing_time = time.time() - start_time
+
+        return ImageEditResponse(
+            message=f"Image resized to {new_width}x{new_height} successfully",
+            result_filename=result_filename,
+            result_path=str(result_path),
+            original_filename=request.filename,
+            processing_time=processing_time,
+        )
+
+    except Exception as e:
+        if not isinstance(e, HTTPException):
+            raise HTTPException(status_code=500, detail=f"Resize operation failed: {e}")
+        raise
+
+
+@router.post(
+    "/scale",
+    response_model=ImageEditResponse,
+    summary="Scale image by percentage",
+    description="Scale an image up or down by a percentage factor.",
+    operation_id="scale_image",
+    tags=["Image Editing"],
+)
+async def scale_image(
+    request: ScaleRequest,
+    settings: Settings = Depends(get_settings),
+) -> ImageEditResponse:
+    """Scale an image by the specified factor."""
+    start_time = time.time()
+
+    try:
+        image_path = validate_image_exists(request.filename, settings)
+
+        with Image.open(image_path) as img:
+            original_width, original_height = img.size
+            new_width = int(original_width * request.scale)
+            new_height = int(original_height * request.scale)
+
+            scaled = img.resize((new_width, new_height), Image.Resampling.LANCZOS)
+
+        Path(settings.output_dir).mkdir(parents=True, exist_ok=True)
+        timestamp = int(time.time())
+        result_filename = (
+            f"scaled_{Path(request.filename).stem}_{int(request.scale * 100)}perc_{timestamp}.jpg"
+        )
+        result_path = Path(settings.output_dir) / result_filename
+
+        scaled.save(result_path, quality=95)
+
+        processing_time = time.time() - start_time
+
+        return ImageEditResponse(
+            message=f"Image scaled to {int(request.scale * 100)}% successfully",
+            result_filename=result_filename,
+            result_path=str(result_path),
+            original_filename=request.filename,
+            processing_time=processing_time,
+        )
+
+    except Exception as e:
+        if not isinstance(e, HTTPException):
+            raise HTTPException(status_code=500, detail=f"Scale operation failed: {e}")
         raise

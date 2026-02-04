@@ -90,6 +90,24 @@ export const adjustImage = async (payload: {
   return data
 }
 
+export const resizeImage = async (payload: {
+  filename: string
+  width: number
+  height: number
+  maintain_aspect_ratio: boolean
+}): Promise<{ message: string; result_filename: string; result_path: string; original_filename: string; processing_time: number }> => {
+  const { data } = await api.post('/api/edit/resize', payload)
+  return data
+}
+
+export const scaleImage = async (payload: {
+  filename: string
+  scale: number
+}): Promise<{ message: string; result_filename: string; result_path: string; original_filename: string; processing_time: number }> => {
+  const { data } = await api.post('/api/edit/scale', payload)
+  return data
+}
+
 export const getEditedImageUrl = (filename: string) => {
   return `${API_BASE_URL}/api/edit/${filename}`
 }
