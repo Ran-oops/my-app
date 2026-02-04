@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 from typing import Optional
 from app.core.config import Settings, get_settings
 import time
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, ImageEnhance
 import io
 
 router = APIRouter()
@@ -37,6 +37,30 @@ class FlipRequest(BaseModel):
 
     filename: str = Field(..., description="Filename of the image to flip")
     axis: str = Field("horizontal", description="Flip axis: 'horizontal' or 'vertical'")
+
+
+class AdjustRequest(BaseModel):
+    """Image adjustment request model."""
+
+    filename: str = Field(..., description="Filename of the image to adjust")
+    brightness: float = Field(
+        default=1.0,
+        ge=0.0,
+        le=2.0,
+        description="Brightness factor (1.0 = original, < 1.0 = darker, > 1.0 = brighter)",
+    )
+    contrast: float = Field(
+        default=1.0,
+        ge=0.0,
+        le=2.0,
+        description="Contrast factor (1.0 = original, < 1.0 = lower contrast, > 1.0 = higher contrast)",
+    )
+    saturation: float = Field(
+        default=1.0,
+        ge=0.0,
+        le=2.0,
+        description="Saturation factor (1.0 = original, < 1.0 = less saturated, > 1.0 = more saturated)",
+    )
 
 
 class ImageEditResponse(BaseModel):
@@ -257,3 +281,59 @@ async def get_edited_image(
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error serving file: {e}")
+
+
+@router.post(
+    "/adjust",
+    response_model=ImageEditResponse,
+    summary="Adjust image brightness, contrast, and saturation",
+    description="Adjust the brightness, contrast, and saturation levels of an uploaded image.",
+    operation_id="adjust_image",
+    tags=["Image Editing"],
+)
+async def adjust_image(
+    request: AdjustRequest,
+    settings: Settings = Depends(get_settings),
+) -> ImageEditResponse:
+    """Adjust image appearance using brightness, contrast, and saturation factors."""
+    start_time = time.time()
+
+    try:
+        image_path = validate_image_exists(request.filename, settings)
+
+        with Image.open(image_path) as img:
+            img = img.convert("RGB")
+
+            if request.brightness != 1.0:
+                enhancer = ImageEnhance.Brightness(img)
+                img = enhancer.enhance(request.brightness)
+
+            if request.contrast != 1.0:
+                enhancer = ImageEnhance.Contrast(img)
+                img = enhancer.enhance(request.contrast)
+
+            if request.saturation != 1.0:
+                enhancer = ImageEnhance.Color(img)
+                img = enhancer.enhance(request.saturation)
+
+        Path(settings.output_dir).mkdir(parents=True, exist_ok=True)
+        timestamp = int(time.time())
+        result_filename = f"adjusted_{Path(request.filename).stem}_b{request.brightness}_c{request.contrast}_s{request.saturation}_{timestamp}.jpg"
+        result_path = Path(settings.output_dir) / result_filename
+
+        img.save(result_path, quality=95)
+
+        processing_time = time.time() - start_time
+
+        return ImageEditResponse(
+            message="Image adjusted successfully",
+            result_filename=result_filename,
+            result_path=str(result_path),
+            original_filename=request.filename,
+            processing_time=processing_time,
+        )
+
+    except Exception as e:
+        if not isinstance(e, HTTPException):
+            raise HTTPException(status_code=500, detail=f"Adjust operation failed: {e}")
+        raise

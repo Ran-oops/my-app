@@ -4,10 +4,9 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 120000, // 2 minutes for large image processing
+  timeout: 120000,
 })
 
-// Add a response interceptor to handle errors
 api.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -16,13 +15,11 @@ api.interceptors.response.use(
   }
 )
 
-// Health check
 export const checkHealth = async () => {
   const { data } = await api.get('/')
   return data
 }
 
-// Upload image
 export const uploadImage = async (file: File): Promise<{ file: string; size: number }> => {
   const formData = new FormData()
   formData.append('file', file)
@@ -35,13 +32,11 @@ export const uploadImage = async (file: File): Promise<{ file: string; size: num
   return data
 }
 
-// Get available styles
 export const getStyles = async () => {
   const { data } = await api.get('/api/styles')
   return data
 }
 
-// Apply style transfer
 export const applyStyleTransfer = async (payload: {
   image_path: string
   style_name: string
@@ -53,12 +48,52 @@ export const applyStyleTransfer = async (payload: {
   return data
 }
 
-// Get output image URL
 export const getOutputImageUrl = (filename: string) => {
   return `${API_BASE_URL}/outputs/${filename}`
 }
 
-// Get stats
+export const cropImage = async (payload: {
+  filename: string
+  x: number
+  y: number
+  width: number
+  height: number
+}): Promise<{ message: string; result_filename: string; result_path: string; original_filename: string; processing_time: number }> => {
+  const { data } = await api.post('/api/edit/crop', payload)
+  return data
+}
+
+export const rotateImage = async (payload: {
+  filename: string
+  angle: number
+  direction?: 'clockwise' | 'counterclockwise'
+}): Promise<{ message: string; result_filename: string; result_path: string; original_filename: string; processing_time: number }> => {
+  const { data } = await api.post('/api/edit/rotate', payload)
+  return data
+}
+
+export const flipImage = async (payload: {
+  filename: string
+  axis?: 'horizontal' | 'vertical'
+}): Promise<{ message: string; result_filename: string; result_path: string; original_filename: string; processing_time: number }> => {
+  const { data } = await api.post('/api/edit/flip', payload)
+  return data
+}
+
+export const adjustImage = async (payload: {
+  filename: string
+  brightness: number
+  contrast: number
+  saturation: number
+}): Promise<{ message: string; result_filename: string; result_path: string; original_filename: string; processing_time: number }> => {
+  const { data } = await api.post('/api/edit/adjust', payload)
+  return data
+}
+
+export const getEditedImageUrl = (filename: string) => {
+  return `${API_BASE_URL}/api/edit/${filename}`
+}
+
 export const getStats = async () => {
   const { data } = await api.get('/stats')
   return data

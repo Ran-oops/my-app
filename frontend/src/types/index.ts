@@ -45,3 +45,37 @@ export interface HealthResponse {
   status: string
   message: string
 }
+
+export interface ImageEditResponse {
+  message: string
+  result_filename: string
+  result_path: string
+  original_filename: string
+  processing_time: number
+}
+
+export interface AdjustRequest {
+  filename: string
+  brightness: number
+  contrast: number
+  saturation: number
+}
+
+export interface CropRequest {
+  filename: string
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export interface RotateRequest {
+  filename: string
+  angle: number
+  direction: 'clockwise' | 'counterclockwise'
+}
+
+export interface FlipRequest {
+  filename: string
+  axis: 'horizontal' | 'vertical'
+}
