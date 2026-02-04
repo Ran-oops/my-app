@@ -108,6 +108,40 @@ export const scaleImage = async (payload: {
   return data
 }
 
+export const sharpenImage = async (payload: {
+  filename: string
+  sharpness: number
+}): Promise<{ message: string; result_filename: string; result_path: string; original_filename: string; processing_time: number }> => {
+  const { data } = await api.post('/api/edit/sharpen', payload)
+  return data
+}
+
+export const blurImage = async (payload: {
+  filename: string
+  blur_amount: number
+}): Promise<{ message: string; result_filename: string; result_path: string; original_filename: string; processing_time: number }> => {
+  const { data } = await api.post('/api/edit/blur', payload)
+  return data
+}
+
+export const denoiseImage = async (payload: {
+  filename: string
+  intensity: number
+}): Promise<{ message: string; result_filename: string; result_path: string; original_filename: string; processing_time: number }> => {
+  const { data } = await api.post('/api/edit/denoise', payload)
+  return data
+}
+
+export const autoEnhanceImage = async (payload: {
+  filename: string
+  contrast_boost: boolean
+  color_enhance: boolean
+  sharpness_enhance: boolean
+}): Promise<{ message: string; result_filename: string; result_path: string; original_filename: string; processing_time: number }> => {
+  const { data } = await api.post('/api/edit/auto-enhance', payload)
+  return data
+}
+
 export const getEditedImageUrl = (filename: string) => {
   return `${API_BASE_URL}/api/edit/${filename}`
 }

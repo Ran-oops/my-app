@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 from typing import Optional
 from app.core.config import Settings, get_settings
 import time
-from PIL import Image, ImageOps, ImageEnhance
+from PIL import Image, ImageOps, ImageEnhance, ImageFilter
 import io
 
 router = APIRouter()
@@ -84,6 +84,60 @@ class ScaleRequest(BaseModel):
         gt=0.0,
         le=4.0,
         description="Scale factor (1.0 = original size, 2.0 = double size, 0.5 = half size)",
+    )
+
+
+class SharpenRequest(BaseModel):
+    """Image sharpen request model."""
+
+    filename: str = Field(..., description="Filename of the image to sharpen")
+    sharpness: float = Field(
+        default=1.0,
+        ge=0.0,
+        le=3.0,
+        description="Sharpness factor (1.0 = original, > 1.0 = sharper, < 1.0 = less sharp)",
+    )
+
+
+class BlurRequest(BaseModel):
+    """Image blur request model."""
+
+    filename: str = Field(..., description="Filename of the image to blur")
+    blur_amount: float = Field(
+        default=1.0,
+        ge=0.0,
+        le=10.0,
+        description="Blur amount (0 = no blur, higher values = more blur)",
+    )
+
+
+class DenoiseRequest(BaseModel):
+    """Image denoise request model."""
+
+    filename: str = Field(..., description="Filename of the image to denoise")
+    intensity: int = Field(
+        default=3,
+        ge=1,
+        le=5,
+        description="Denoise intensity (1-5, higher = stronger effect)",
+    )
+
+
+class AutoEnhanceRequest(BaseModel):
+    """Image auto enhancement request model."""
+
+    filename: str = Field(..., description="Filename of the image to enhance")
+    contrast_boost: bool = Field(
+        default=True,
+        description="Whether to boost contrast",
+    )
+    color_enhance: bool = Field(
+        default=True,
+        description="Whether to enhance colors",
+    )
+    sharpness_enhance: bool = Field(
+        default=True,
+        description="Whether to enhance sharpness",
     )
 
 
@@ -468,4 +522,223 @@ async def scale_image(
     except Exception as e:
         if not isinstance(e, HTTPException):
             raise HTTPException(status_code=500, detail=f"Scale operation failed: {e}")
+        raise
+
+
+@router.post(
+    "/sharpen",
+    response_model=ImageEditResponse,
+    summary="Sharpen image",
+    description="Apply sharpening effect to enhance image details.",
+    operation_id="sharpen_image",
+    tags=["Image Enhancement"],
+)
+async def sharpen_image(
+    request: SharpenRequest,
+    settings: Settings = Depends(get_settings),
+) -> ImageEditResponse:
+    """Sharpen an image by the specified factor."""
+    start_time = time.time()
+
+    try:
+        image_path = validate_image_exists(request.filename, settings)
+
+        with Image.open(image_path) as img:
+            img = img.convert("RGB")
+
+            if request.sharpness != 1.0:
+                enhancer = ImageEnhance.Sharpness(img)
+                sharpened = enhancer.enhance(request.sharpness)
+            else:
+                sharpened = img
+
+        Path(settings.output_dir).mkdir(parents=True, exist_ok=True)
+        timestamp = int(time.time())
+        result_filename = (
+            f"sharpened_{Path(request.filename).stem}_{request.sharpness}_{timestamp}.jpg"
+        )
+        result_path = Path(settings.output_dir) / result_filename
+
+        sharpened.save(result_path, quality=95)
+
+        processing_time = time.time() - start_time
+
+        return ImageEditResponse(
+            message=f"Image sharpened (factor: {request.sharpness}) successfully",
+            result_filename=result_filename,
+            result_path=str(result_path),
+            original_filename=request.filename,
+            processing_time=processing_time,
+        )
+
+    except Exception as e:
+        if not isinstance(e, HTTPException):
+            raise HTTPException(status_code=500, detail=f"Sharpen operation failed: {e}")
+        raise
+
+
+@router.post(
+    "/blur",
+    response_model=ImageEditResponse,
+    summary="Blur image",
+    description="Apply Gaussian blur effect to the image.",
+    operation_id="blur_image",
+    tags=["Image Enhancement"],
+)
+async def blur_image(
+    request: BlurRequest,
+    settings: Settings = Depends(get_settings),
+) -> ImageEditResponse:
+    """Blur an image by the specified amount."""
+    start_time = time.time()
+
+    try:
+        image_path = validate_image_exists(request.filename, settings)
+
+        with Image.open(image_path) as img:
+            img = img.convert("RGB")
+
+            if request.blur_amount > 0:
+                blurred = img.filter(ImageFilter.GaussianBlur(radius=request.blur_amount))
+            else:
+                blurred = img
+
+        Path(settings.output_dir).mkdir(parents=True, exist_ok=True)
+        timestamp = int(time.time())
+        result_filename = (
+            f"blurred_{Path(request.filename).stem}_{request.blur_amount}_{timestamp}.jpg"
+        )
+        result_path = Path(settings.output_dir) / result_filename
+
+        blurred.save(result_path, quality=95)
+
+        processing_time = time.time() - start_time
+
+        return ImageEditResponse(
+            message=f"Image blurred (radius: {request.blur_amount}) successfully",
+            result_filename=result_filename,
+            result_path=str(result_path),
+            original_filename=request.filename,
+            processing_time=processing_time,
+        )
+
+    except Exception as e:
+        if not isinstance(e, HTTPException):
+            raise HTTPException(status_code=500, detail=f"Blur operation failed: {e}")
+        raise
+
+
+@router.post(
+    "/denoise",
+    response_model=ImageEditResponse,
+    summary="Remove noise from image",
+    description="Apply median filter to reduce image noise.",
+    operation_id="denoise_image",
+    tags=["Image Enhancement"],
+)
+async def denoise_image(
+    request: DenoiseRequest,
+    settings: Settings = Depends(get_settings),
+) -> ImageEditResponse:
+    """Remove noise from an image using median filter."""
+    start_time = time.time()
+
+    try:
+        image_path = validate_image_exists(request.filename, settings)
+
+        with Image.open(image_path) as img:
+            img = img.convert("RGB")
+
+            denoised = img.filter(ImageFilter.MedianFilter(size=request.intensity))
+
+        Path(settings.output_dir).mkdir(parents=True, exist_ok=True)
+        timestamp = int(time.time())
+        result_filename = (
+            f"denoised_{Path(request.filename).stem}_int{request.intensity}_{timestamp}.jpg"
+        )
+        result_path = Path(settings.output_dir) / result_filename
+
+        denoised.save(result_path, quality=95)
+
+        processing_time = time.time() - start_time
+
+        return ImageEditResponse(
+            message=f"Image denoised (intensity: {request.intensity}) successfully",
+            result_filename=result_filename,
+            result_path=str(result_path),
+            original_filename=request.filename,
+            processing_time=processing_time,
+        )
+
+    except Exception as e:
+        if not isinstance(e, HTTPException):
+            raise HTTPException(status_code=500, detail=f"Denoise operation failed: {e}")
+        raise
+
+
+@router.post(
+    "/auto-enhance",
+    response_model=ImageEditResponse,
+    summary="Auto enhance image",
+    description="Automatically enhance image with contrast, color, and sharpness adjustments.",
+    operation_id="auto_enhance_image",
+    tags=["Image Enhancement"],
+)
+async def auto_enhance_image(
+    request: AutoEnhanceRequest,
+    settings: Settings = Depends(get_settings),
+) -> ImageEditResponse:
+    """Auto enhance an image using multiple enhancement techniques."""
+    start_time = time.time()
+
+    try:
+        image_path = validate_image_exists(request.filename, settings)
+
+        with Image.open(image_path) as img:
+            img = img.convert("RGB")
+
+            enhanced = img
+
+            if request.contrast_boost:
+                enhancer = ImageEnhance.Contrast(enhanced)
+                enhanced = enhancer.enhance(1.2)
+
+            if request.color_enhance:
+                enhancer = ImageEnhance.Color(enhanced)
+                enhanced = enhancer.enhance(1.1)
+
+            if request.sharpness_enhance:
+                enhancer = ImageEnhance.Sharpness(enhanced)
+                enhanced = enhancer.enhance(1.15)
+
+        Path(settings.output_dir).mkdir(parents=True, exist_ok=True)
+        timestamp = int(time.time())
+        features = []
+        if request.contrast_boost:
+            features.append("contrast")
+        if request.color_enhance:
+            features.append("color")
+        if request.sharpness_enhance:
+            features.append("sharpness")
+        feature_str = "_".join(features) if features else "default"
+        result_filename = (
+            f"auto_enhanced_{Path(request.filename).stem}_{feature_str}_{timestamp}.jpg"
+        )
+        result_path = Path(settings.output_dir) / result_filename
+
+        enhanced.save(result_path, quality=95)
+
+        processing_time = time.time() - start_time
+
+        return ImageEditResponse(
+            message=f"Image auto-enhanced ({feature_str}) successfully",
+            result_filename=result_filename,
+            result_path=str(result_path),
+            original_filename=request.filename,
+            processing_time=processing_time,
+        )
+
+    except Exception as e:
+        if not isinstance(e, HTTPException):
+            raise HTTPException(status_code=500, detail=f"Auto-enhance operation failed: {e}")
         raise

@@ -91,3 +91,25 @@ export interface ScaleRequest {
   filename: string
   scale: number
 }
+
+export interface SharpenRequest {
+  filename: string
+  sharpness: number
+}
+
+export interface BlurRequest {
+  filename: string
+  blur_amount: number
+}
+
+export interface DenoiseRequest {
+  filename: string
+  intensity: number
+}
+
+export interface AutoEnhanceRequest {
+  filename: string
+  contrast_boost: boolean
+  color_enhance: boolean
+  sharpness_enhance: boolean
+}
