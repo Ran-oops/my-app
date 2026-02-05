@@ -22,6 +22,7 @@ from app.api.routes import (
     batch_transfer,
     batch_edit,
     batch_download,
+    style_presets,
 )
 from app.api.routes.outputs.outputs import router as outputs_router
 from app.core.error_handlers import register_error_handlers, log_requests
@@ -174,6 +175,7 @@ app.include_router(batch_upload.router, prefix="/api", tags=["Batch"])
 app.include_router(batch_transfer.router, prefix="/api", tags=["Batch"])
 app.include_router(batch_edit.router, prefix="/api", tags=["Batch"])
 app.include_router(batch_download.router, prefix="/api", tags=["Batch"])
+app.include_router(style_presets.router, prefix="/api/presets", tags=["Style Presets"])
 app.include_router(outputs_router, tags=["Outputs"])
 
 

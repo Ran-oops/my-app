@@ -1,5 +1,15 @@
-import { AutoFixHigh, CheckCircle, Download, Speed, Tune } from "@mui/icons-material";
 import {
+  AutoFixHigh,
+  CheckCircle,
+  Download,
+  ExpandMore as ExpandMoreIcon,
+  Speed,
+  Tune,
+} from "@mui/icons-material";
+import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
   Alert,
   Box,
   Button,
@@ -16,10 +26,12 @@ import {
 import { AnimatePresence, motion } from "framer-motion";
 import type React from "react";
 import { useState } from "react";
+import { PREDEFINED_STYLES } from "../data/styles";
 import { useStyleTransfer } from "../hooks/useStyleTransfer";
 import type { Style } from "../types";
 import { ImageComparison } from "./ImageComparison";
 import { ImageUpload } from "./ImageUpload";
+import { StylePresetManager } from "./StylePresetManager";
 import { StyleSelector } from "./StyleSelector";
 
 export const ImageStyleTransfer: React.FC = () => {
@@ -72,6 +84,24 @@ export const ImageStyleTransfer: React.FC = () => {
 
   const handleCloseSnackbar = () => {
     setSnackbarOpen(false);
+  };
+
+  const handleApplyPreset = (preset: { style_id: string; parameters: Record<string, unknown> }) => {
+    const style = PREDEFINED_STYLES.find((s) => s.id === preset.style_id);
+    if (style) {
+      setSelectedStyle(style);
+      const params = preset.parameters as {
+        strength: number;
+        guidance_scale: number;
+        steps: number;
+      };
+      setStrength(params.strength);
+      setGuidanceScale(params.guidance_scale);
+      setSteps(params.steps);
+      setSnackbarMessage(`已应用预设: ${style.name}`);
+      setSnackbarSeverity("success");
+      setSnackbarOpen(true);
+    }
   };
 
   return (
@@ -284,6 +314,23 @@ export const ImageStyleTransfer: React.FC = () => {
             )}
           </AnimatePresence>
         </Box>
+
+        {/* Preset Manager */}
+        <Accordion sx={{ mt: 3 }}>
+          <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+            <Typography variant="h6" fontWeight={600}>
+              <Tune sx={{ mr: 1, verticalAlign: "middle" }} />
+              风格预设管理器
+            </Typography>
+          </AccordionSummary>
+          <AccordionDetails>
+            <StylePresetManager
+              onApplyPreset={handleApplyPreset}
+              currentStyle={selectedStyle || undefined}
+              currentParameters={{ strength, guidance_scale: guidanceScale, steps }}
+            />
+          </AccordionDetails>
+        </Accordion>
 
         {/* Error Display */}
         <AnimatePresence>

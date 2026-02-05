@@ -214,3 +214,57 @@ export interface BatchOperationResult {
   error?: string;
   processing_time?: number;
 }
+
+export interface StylePreset {
+  id: string;
+  name: string;
+  description?: string;
+  style_id: string;
+  style_name: string;
+  parameters: {
+    strength: number;
+    guidance_scale: number;
+    steps: number;
+  };
+  created_at: string;
+  updated_at: string;
+  is_public: boolean;
+}
+
+export interface PresetCreateRequest {
+  name: string;
+  description?: string;
+  style_id: string;
+  style_name: string;
+  parameters?: {
+    strength?: number;
+    guidance_scale?: number;
+    steps?: number;
+  };
+  is_public?: boolean;
+}
+
+export interface PresetUpdateRequest {
+  name?: string;
+  description?: string;
+  parameters?: {
+    strength?: number;
+    guidance_scale?: number;
+    steps?: number;
+  };
+  is_public?: boolean;
+}
+
+export interface PresetListResponse {
+  presets: StylePreset[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+export interface PresetStats {
+  total: number;
+  public: number;
+  private: number;
+  by_style: Record<string, number>;
+}

@@ -304,3 +304,122 @@ export const batchDownload = async (payload: { file_paths: string[] }): Promise<
   });
   return data;
 };
+
+export const getPresets = async (params?: {
+  is_public?: boolean;
+  style_id?: string;
+  search?: string;
+  page?: number;
+  page_size?: number;
+}): Promise<{
+  presets: Array<{
+    id: string;
+    name: string;
+    description?: string;
+    style_id: string;
+    style_name: string;
+    parameters: {
+      strength: number;
+      guidance_scale: number;
+      steps: number;
+    };
+    created_at: string;
+    updated_at: string;
+    is_public: boolean;
+  }>;
+  total: number;
+  page: number;
+  page_size: number;
+}> => {
+  const { data } = await api.get("/api/presets", { params });
+  return data;
+};
+
+export const createPreset = async (payload: {
+  name: string;
+  description?: string;
+  style_id: string;
+  style_name: string;
+  parameters?: Record<string, unknown>;
+  is_public?: boolean;
+}): Promise<{
+  id: string;
+  name: string;
+  description?: string;
+  style_id: string;
+  style_name: string;
+  parameters: {
+    strength: number;
+    guidance_scale: number;
+    steps: number;
+  };
+  created_at: string;
+  updated_at: string;
+  is_public: boolean;
+}> => {
+  const { data } = await api.post("/api/presets", payload);
+  return data;
+};
+
+export const getPreset = async (
+  id: string
+): Promise<{
+  id: string;
+  name: string;
+  description?: string;
+  style_id: string;
+  style_name: string;
+  parameters: {
+    strength: number;
+    guidance_scale: number;
+    steps: number;
+  };
+  created_at: string;
+  updated_at: string;
+  is_public: boolean;
+}> => {
+  const { data } = await api.get(`/api/presets/${id}`);
+  return data;
+};
+
+export const updatePreset = async (
+  id: string,
+  payload: {
+    name?: string;
+    description?: string;
+    parameters?: Record<string, unknown>;
+    is_public?: boolean;
+  }
+): Promise<{
+  id: string;
+  name: string;
+  description?: string;
+  style_id: string;
+  style_name: string;
+  parameters: {
+    strength: number;
+    guidance_scale: number;
+    steps: number;
+  };
+  created_at: string;
+  updated_at: string;
+  is_public: boolean;
+}> => {
+  const { data } = await api.put(`/api/presets/${id}`, payload);
+  return data;
+};
+
+export const deletePreset = async (id: string): Promise<{ message: string }> => {
+  const { data } = await api.delete(`/api/presets/${id}`);
+  return data;
+};
+
+export const getPresetStats = async (): Promise<{
+  total: number;
+  public: number;
+  private: number;
+  by_style: Record<string, number>;
+}> => {
+  const { data } = await api.get("/api/presets/stats");
+  return data;
+};
